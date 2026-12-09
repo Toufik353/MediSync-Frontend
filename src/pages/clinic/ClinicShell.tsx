@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
-import { Command } from 'cmdk'
 import {
+  AlertTriangle,
   BarChart3,
   CalendarDays,
   ClipboardList,
@@ -12,23 +12,22 @@ import {
   Lock,
   LogOut,
   Menu,
+  Monitor,
   Search,
   Settings,
-  Users,
   UserCog,
+  Users,
   Wallet,
   WifiOff,
-  AlertTriangle,
-  Monitor,
 } from 'lucide-react'
 import type { Permission } from '@/shared/api/types'
-import { useClinic, useDoctors, usePatients } from '@/shared/api/queries'
+import { useClinic } from '@/shared/api/queries'
 import { useCan } from '@/shared/hooks/useCan'
 import { env } from '@/shared/lib/env'
 import { cn, fmtDate } from '@/shared/lib/utils'
 import { usePrefs } from '@/shared/stores/prefs'
 import { useStaffSession } from '@/shared/stores/session'
-import { Button, Kbd, NativeSelect } from '@/shared/ui/primitives'
+import { Button, Kbd } from '@/shared/ui/primitives'
 import {
   Dialog,
   DialogContent,
@@ -39,9 +38,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/overlays'
-import { Logo, PageSkeleton, PatientBadge } from '@/shared/ui/domain'
+import { Logo, PageSkeleton } from '@/shared/ui/domain'
 import { LockScreen, lockNow, useIdleLock } from '@/features/auth/IdleLock'
 import { staffLogout, useStaffBootstrap } from '@/features/auth/session'
+import { DoctorSwitcher } from '@/features/staff/DoctorSwitcher'
+import { PatientSearchDialog } from '@/features/patients/PatientSearchDialog'
 
 const NAV: {
   to: string
@@ -82,10 +83,8 @@ function Shell() {
   const can = useCan()
   const loc = useLocation()
   const nav = useNavigate()
-  const { collapsed, toggle } = {
-    collapsed: usePrefs((s) => s.sidebarCollapsed),
-    toggle: usePrefs((s) => s.toggleSidebar),
-  }
+  const collapsed = usePrefs((s) => s.sidebarCollapsed)
+  const toggle = usePrefs((s) => s.toggleSidebar)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const clinic = useClinic(!locked && user.role !== 'superadmin')
@@ -286,100 +285,9 @@ function Shell() {
         </main>
       </div>
 
-      <PatientSearch open={searchOpen} onOpenChange={setSearchOpen} />
+      <PatientSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
       {locked && <LockScreen />}
     </div>
-  )
-}
-
-function DoctorSwitcher() {
-  const loc = useLocation()
-  const doctors = useDoctors()
-  const user = useStaffSession((s) => s.user)
-  const active = usePrefs((s) => s.activeDoctorId)
-  const set = usePrefs((s) => s.setActiveDoctor)
-  useEffect(() => {
-    // Doctors default to their own queue.
-    if (user?.doctorId && active === 'all') set(user.doctorId)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.doctorId])
-  const list = doctors.data?.filter((d) => d.active) ?? []
-  useEffect(() => {
-    // A doctor id from another clinic or a deactivated doctor would hide the whole queue.
-    if (doctors.data && active !== 'all' && !list.some((d) => d.id === active))
-      set(user?.doctorId && list.some((d) => d.id === user.doctorId) ? user.doctorId : 'all')
-  }, [doctors.data, active, list, set, user?.doctorId])
-  // The Schedules page has its own doctor picker; one is enough.
-  if (list.length < 2 || loc.pathname.startsWith('/clinic/schedule')) return null
-  return (
-    <NativeSelect
-      aria-label="Doctor queue"
-      value={active}
-      onChange={(e) => set(e.target.value)}
-      className="hidden h-8 w-48 text-xs md:block"
-    >
-      <option value="all">All doctors</option>
-      {list.map((d) => (
-        <option key={d.id} value={d.id}>
-          {d.name}
-        </option>
-      ))}
-    </NativeSelect>
-  )
-}
-
-function PatientSearch({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const [q, setQ] = useState('')
-  const [debounced, setDebounced] = useState('')
-  const nav = useNavigate()
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(q), 250)
-    return () => clearTimeout(t)
-  }, [q])
-  const res = usePatients(debounced, 1, 8)
-  return (
-    <Dialog open={open} onOpenChange={(o) => (onOpenChange(o), o || setQ(''))}>
-      <DialogContent
-        title="Search patients"
-        className="p-0 [&>div:first-child]:px-4 [&>div:first-child]:pt-4"
-      >
-        <Command shouldFilter={false} className="px-2 pb-2">
-          <Command.Input
-            value={q}
-            onValueChange={setQ}
-            placeholder="Name or phone number…"
-            autoComplete="off"
-            className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-primary"
-          />
-          <Command.List className="mt-2 max-h-80 overflow-y-auto">
-            <Command.Empty className="p-4 text-center text-sm text-muted-foreground">
-              {res.isFetching ? 'Searching…' : 'No patients found'}
-            </Command.Empty>
-            {res.data?.items.map((p) => (
-              <Command.Item
-                key={p.id}
-                value={p.id}
-                onSelect={() => {
-                  onOpenChange(false)
-                  setQ('')
-                  nav(`/clinic/patients/${p.id}`)
-                }}
-                className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2 data-[selected=true]:bg-muted"
-              >
-                <PatientBadge
-                  name={p.name}
-                  ageYears={p.ageYears}
-                  gender={p.gender}
-                  allergies={p.allergies}
-                  size="sm"
-                />
-                <span className="text-xs tabular-nums text-muted-foreground">{p.phone}</span>
-              </Command.Item>
-            ))}
-          </Command.List>
-        </Command>
-      </DialogContent>
-    </Dialog>
   )
 }
 

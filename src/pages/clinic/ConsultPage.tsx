@@ -5,7 +5,8 @@ import { friendlyMessage } from '@/shared/api/client'
 import { useCan } from '@/shared/hooks/useCan'
 import { Button } from '@/shared/ui/primitives'
 import { ErrorState, PageSkeleton } from '@/shared/ui/domain'
-import { ConsultationWorkspace, ConsultHeader } from '@/features/consultation/ConsultationWorkspace'
+import { ConsultationWorkspace } from '@/features/consultation/ConsultationWorkspace'
+import { ConsultHeader } from '@/features/consultation/ConsultHeader'
 import { usePageTitle } from '@/features/auth/session'
 
 export function ConsultPage() {

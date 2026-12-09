@@ -21,7 +21,6 @@ export function DictationButton({ onDraft }: { onDraft: (rows: Omit<RxItem, 'id'
     if (state !== 'recording') return
     const t = setInterval(() => setSec((s) => (s + 1 >= MAX_SEC ? (stop(), s + 1) : s + 1)), 1000)
     return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
   const process = async (blob: Blob | null) => {
