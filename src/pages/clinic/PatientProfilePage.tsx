@@ -1,14 +1,41 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { ArrowLeft, CalendarPlus, FileText, Pill, Stethoscope, Upload, Receipt, CalendarClock, Eye } from 'lucide-react'
+import {
+  ArrowLeft,
+  CalendarPlus,
+  FileText,
+  Pill,
+  Stethoscope,
+  Upload,
+  Receipt,
+  CalendarClock,
+  Eye,
+} from 'lucide-react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Attachment, ReportKind } from '@/shared/api/types'
-import { useAddAttachment, useAttachments, usePatient, usePatientRx, usePatientVisits, useTimeline, useVitalsTrend } from '@/shared/api/queries'
+import {
+  useAddAttachment,
+  useAttachments,
+  usePatient,
+  usePatientRx,
+  usePatientVisits,
+  useTimeline,
+  useVitalsTrend,
+} from '@/shared/api/queries'
 import { friendlyMessage, toastError } from '@/shared/api/client'
 import { useCan } from '@/shared/hooks/useCan'
 import { fmtDate, fmtDateTime } from '@/shared/lib/utils'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, NativeSelect, Skeleton } from '@/shared/ui/primitives'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  NativeSelect,
+  Skeleton,
+} from '@/shared/ui/primitives'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/overlays'
 import { EmptyState, ErrorState, MaskedPhone, PageSkeleton, PatientBadge } from '@/shared/ui/domain'
 import { FileDropzone, FileViewer, UploadProgressRow, uploadFile } from '@/shared/ui/files'
@@ -16,7 +43,14 @@ import { RxPreviewDialog } from '@/features/prescription/RxDocumentView'
 import { BookAppointmentDialog } from '@/features/appointments/BookAppointmentDialog'
 import { usePageTitle } from '@/features/auth/session'
 
-const KIND_LABEL: Record<ReportKind, string> = { blood_test: 'Blood test', x_ray: 'X-ray', scan: 'Scan', ecg: 'ECG', prescription: 'Old prescription', other: 'Other' }
+const KIND_LABEL: Record<ReportKind, string> = {
+  blood_test: 'Blood test',
+  x_ray: 'X-ray',
+  scan: 'Scan',
+  ecg: 'ECG',
+  prescription: 'Old prescription',
+  other: 'Other',
+}
 
 /** FE-016: patient header, timeline, visits, prescriptions, reports and vitals trend. */
 export function PatientProfilePage() {
@@ -38,7 +72,13 @@ export function PatientProfilePage() {
           <ArrowLeft />
         </Button>
         <div className="grid flex-1 gap-1">
-          <PatientBadge name={pt.name} ageYears={pt.ageYears} gender={pt.gender} allergies={full ? pt.allergies : []} size="lg" />
+          <PatientBadge
+            name={pt.name}
+            ageYears={pt.ageYears}
+            gender={pt.gender}
+            allergies={full ? pt.allergies : []}
+            size="lg"
+          />
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <MaskedPhone phone={pt.phone} reveal={can('patient.phone.full')} />
             {pt.bloodGroup && <span>Blood group {pt.bloodGroup}</span>}
@@ -54,7 +94,9 @@ export function PatientProfilePage() {
       </div>
 
       {!full ? (
-        <Card className="p-6 text-sm text-muted-foreground">Clinical records are visible to doctors only.</Card>
+        <Card className="p-6 text-sm text-muted-foreground">
+          Clinical records are visible to doctors only.
+        </Card>
       ) : (
         <Tabs defaultValue="timeline">
           <TabsList>
@@ -82,17 +124,33 @@ export function PatientProfilePage() {
         </Tabs>
       )}
       <RxPreviewDialog id={rx} open={!!rx} onOpenChange={(o) => !o && setRx(null)} onSelectVersion={setRx} />
-      <BookAppointmentDialog open={book} onOpenChange={setBook} initial={book ? { patient: pt } : undefined} />
+      <BookAppointmentDialog
+        open={book}
+        onOpenChange={setBook}
+        initial={book ? { patient: pt } : undefined}
+      />
     </div>
   )
 }
 
-const KIND_ICON = { visit: <Stethoscope />, prescription: <Pill />, report: <FileText />, appointment: <CalendarClock />, payment: <Receipt /> }
+const KIND_ICON = {
+  visit: <Stethoscope />,
+  prescription: <Pill />,
+  report: <FileText />,
+  appointment: <CalendarClock />,
+  payment: <Receipt />,
+}
 
 function Timeline({ id, onRx }: { id: string; onRx: (id: string) => void }) {
   const q = useTimeline(id)
   if (q.isLoading) return <Skeleton className="h-48" />
-  if (!q.data?.length) return <EmptyState title="Nothing here yet" description="Visits, prescriptions and reports will appear here." />
+  if (!q.data?.length)
+    return (
+      <EmptyState
+        title="Nothing here yet"
+        description="Visits, prescriptions and reports will appear here."
+      />
+    )
   return (
     <ol className="relative grid gap-3 border-l pl-5">
       {q.data.map((t) => (
@@ -164,7 +222,8 @@ function RxList({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
           <Pill className="size-5 text-primary" />
           <div className="flex-1 text-sm">
             <div className="font-medium">
-              {fmtDate(r.finalisedAt ?? r.createdAt)} · v{r.version} {r.status === 'superseded' && <Badge variant="outline">Superseded</Badge>}
+              {fmtDate(r.finalisedAt ?? r.createdAt)} · v{r.version}{' '}
+              {r.status === 'superseded' && <Badge variant="outline">Superseded</Badge>}
             </div>
             <div className="truncate text-muted-foreground">{r.items.map((i) => i.medicine).join(', ')}</div>
           </div>
@@ -187,7 +246,9 @@ function Reports({ id }: { id: string }) {
     for (const f of files) {
       setUploads((u) => [...u, { name: f.name, pct: 0 }])
       try {
-        const up = await uploadFile(f, (pct) => setUploads((u) => u.map((x) => (x.name === f.name ? { ...x, pct } : x))))
+        const up = await uploadFile(f, (pct) =>
+          setUploads((u) => u.map((x) => (x.name === f.name ? { ...x, pct } : x))),
+        )
         await add.mutateAsync({ ...up, kind, visitId: null })
         toast.success(`${f.name} uploaded`)
       } catch (e) {
@@ -211,7 +272,8 @@ function Reports({ id }: { id: string }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{a.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {KIND_LABEL[a.kind]} · {fmtDate(a.createdAt)} · {a.uploadedBy === 'patient' ? 'Uploaded by patient' : 'Uploaded by clinic'}
+                  {KIND_LABEL[a.kind]} · {fmtDate(a.createdAt)} ·{' '}
+                  {a.uploadedBy === 'patient' ? 'Uploaded by patient' : 'Uploaded by clinic'}
                 </div>
               </div>
               <Button size="sm" variant="outline" onClick={() => setView(a)}>
@@ -228,7 +290,11 @@ function Reports({ id }: { id: string }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
-          <NativeSelect value={kind} onChange={(e) => setKind(e.target.value as ReportKind)} aria-label="Report type">
+          <NativeSelect
+            value={kind}
+            onChange={(e) => setKind(e.target.value as ReportKind)}
+            aria-label="Report type"
+          >
             {Object.entries(KIND_LABEL).map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
@@ -241,7 +307,15 @@ function Reports({ id }: { id: string }) {
           ))}
         </CardContent>
       </Card>
-      {view && <FileViewer fileId={view.fileId} name={view.name} mime={view.mime} open onOpenChange={(o) => !o && setView(null)} />}
+      {view && (
+        <FileViewer
+          fileId={view.fileId}
+          name={view.name}
+          mime={view.mime}
+          open
+          onOpenChange={(o) => !o && setView(null)}
+        />
+      )}
     </div>
   )
 }
@@ -251,7 +325,13 @@ function VitalsTrend({ id }: { id: string }) {
   const [metric, setMetric] = useState<'bp' | 'weight' | 'pulse' | 'spo2'>('bp')
   if (q.isLoading) return <Skeleton className="h-72" />
   const data = q.data ?? []
-  if (data.length < 2) return <EmptyState title="Not enough readings yet" description="Trends appear after two or more visits with vitals." />
+  if (data.length < 2)
+    return (
+      <EmptyState
+        title="Not enough readings yet"
+        description="Trends appear after two or more visits with vitals."
+      />
+    )
   const lines = {
     bp: [
       { key: 'bpSystolic', name: 'Systolic', color: '#0d9488' },
@@ -265,7 +345,12 @@ function VitalsTrend({ id }: { id: string }) {
     <Card className="grid gap-3 p-4">
       <div className="flex gap-1">
         {(['bp', 'weight', 'pulse', 'spo2'] as const).map((m) => (
-          <Button key={m} size="sm" variant={metric === m ? 'default' : 'outline'} onClick={() => setMetric(m)}>
+          <Button
+            key={m}
+            size="sm"
+            variant={metric === m ? 'default' : 'outline'}
+            onClick={() => setMetric(m)}
+          >
             {{ bp: 'Blood pressure', weight: 'Weight', pulse: 'Pulse', spo2: 'SpO₂' }[m]}
           </Button>
         ))}
@@ -279,7 +364,16 @@ function VitalsTrend({ id }: { id: string }) {
             <Tooltip />
             <Legend formatter={(v) => <span className="text-foreground">{v}</span>} />
             {lines.map((l) => (
-              <Line key={l.key} type="linear" dataKey={l.key} name={l.name} stroke={l.color} strokeWidth={2} dot={{ r: 3 }} connectNulls />
+              <Line
+                key={l.key}
+                type="linear"
+                dataKey={l.key}
+                name={l.name}
+                stroke={l.color}
+                strokeWidth={2}
+                dot={{ r: 3 }}
+                connectNulls
+              />
             ))}
           </LineChart>
         </ResponsiveContainer>

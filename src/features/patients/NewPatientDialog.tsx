@@ -23,10 +23,21 @@ const schema = z
 type Form = z.infer<typeof schema>
 
 /** FE-015: create a patient; warns about a likely duplicate (same phone + name) before saving. */
-export function NewPatientDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (p: Patient) => void }) {
+export function NewPatientDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  onCreated?: (p: Patient) => void
+}) {
   const create = useCreatePatient()
   const [dupe, setDupe] = useState(false)
-  const f = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { gender: 'female', name: '', phone: '', dob: '', age: '', email: '' } })
+  const f = useForm<Form>({
+    resolver: zodResolver(schema),
+    defaultValues: { gender: 'female', name: '', phone: '', dob: '', age: '', email: '' },
+  })
   const submit = (v: Form, force = false) =>
     create.mutate(
       {
@@ -45,7 +56,8 @@ export function NewPatientDialog({ open, onOpenChange, onCreated }: { open: bool
           f.reset()
           setDupe(false)
         },
-        onError: (e) => (e instanceof ApiError && e.code === 'DUPLICATE_PATIENT' ? setDupe(true) : toastError(e)),
+        onError: (e) =>
+          e instanceof ApiError && e.code === 'DUPLICATE_PATIENT' ? setDupe(true) : toastError(e),
       },
     )
   const e = f.formState.errors
@@ -81,8 +93,17 @@ export function NewPatientDialog({ open, onOpenChange, onCreated }: { open: bool
             <div role="alert" className="flex gap-2 rounded-lg bg-warning-soft p-3 text-sm">
               <AlertTriangle className="size-4 shrink-0 text-warning" />
               <div className="grid gap-2">
-                <span>A patient with this name and mobile number already exists. Search for them instead, or create a separate record anyway.</span>
-                <Button type="button" size="sm" variant="outline" className="w-fit" onClick={f.handleSubmit((v) => submit(v, true))}>
+                <span>
+                  A patient with this name and mobile number already exists. Search for them instead, or
+                  create a separate record anyway.
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-fit"
+                  onClick={f.handleSubmit((v) => submit(v, true))}
+                >
                   Create anyway
                 </Button>
               </div>

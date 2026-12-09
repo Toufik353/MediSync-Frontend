@@ -11,9 +11,20 @@ import { loadDb } from './db'
 // Last: any /api call without a mock gets a clear error instead of falling through to the dev server.
 const notMocked = http.all(`${API}/*`, ({ request }) => {
   console.error(`[mock api] No mock for ${request.method} ${new URL(request.url).pathname}`)
-  return HttpResponse.json({ code: 'NOT_MOCKED', message: 'This action is not available in the demo yet.' }, { status: 501 })
+  return HttpResponse.json(
+    { code: 'NOT_MOCKED', message: 'This action is not available in the demo yet.' },
+    { status: 501 },
+  )
 })
-const handlers = [...authHandlers, ...clinicHandlers, ...appointmentHandlers, ...recordHandlers, ...patientHandlers, ...businessHandlers, notMocked]
+const handlers = [
+  ...authHandlers,
+  ...clinicHandlers,
+  ...appointmentHandlers,
+  ...recordHandlers,
+  ...patientHandlers,
+  ...businessHandlers,
+  notMocked,
+]
 
 /**
  * Frontend-only mode: the mock API runs inside the page, so it works on a hard reload,
@@ -25,7 +36,9 @@ export async function startMockApi() {
   // Remove the service worker an earlier version registered, so it can't serve stale responses.
   if ('serviceWorker' in navigator) {
     const regs = await navigator.serviceWorker.getRegistrations().catch(() => [])
-    await Promise.all(regs.filter((r) => r.active?.scriptURL.endsWith('/mockServiceWorker.js')).map((r) => r.unregister()))
+    await Promise.all(
+      regs.filter((r) => r.active?.scriptURL.endsWith('/mockServiceWorker.js')).map((r) => r.unregister()),
+    )
   }
   const realFetch = window.fetch.bind(window)
   window.fetch = async (input, init) => {

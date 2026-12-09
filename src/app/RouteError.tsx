@@ -16,7 +16,9 @@ export function RouteError({ notFound }: { notFound?: boolean }) {
         </div>
         <h1 className="text-lg font-semibold">{is404 ? 'Page not found' : 'This screen hit a problem'}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {is404 ? 'The link may be old or mistyped.' : `Your data is safe. Try again, and if it keeps happening, share reference ${ref} with support.`}
+          {is404
+            ? 'The link may be old or mistyped.'
+            : `Your data is safe. Try again, and if it keeps happening, share reference ${ref} with support.`}
         </p>
         <div className="mt-4 flex justify-center gap-2">
           {!is404 && (

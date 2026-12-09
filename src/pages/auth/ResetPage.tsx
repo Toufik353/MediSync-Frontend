@@ -22,7 +22,10 @@ export function ResetPage() {
   usePageTitle('Set new password')
   const { token } = useParams()
   const nav = useNavigate()
-  const { register, handleSubmit, formState } = useForm<z.infer<typeof passwordSchema>>({ resolver: zodResolver(passwordSchema), mode: 'onBlur' })
+  const { register, handleSubmit, formState } = useForm<z.infer<typeof passwordSchema>>({
+    resolver: zodResolver(passwordSchema),
+    mode: 'onBlur',
+  })
   return (
     <form
       className="grid gap-4"
@@ -37,7 +40,12 @@ export function ResetPage() {
       })}
     >
       <h1 className="text-2xl font-semibold">Set a new password</h1>
-      <Field label="New password" htmlFor="pw" error={formState.errors.password?.message} hint="10+ characters with an uppercase letter and a number">
+      <Field
+        label="New password"
+        htmlFor="pw"
+        error={formState.errors.password?.message}
+        hint="10+ characters with an uppercase letter and a number"
+      >
         <Input id="pw" type="password" autoComplete="new-password" {...register('password')} />
       </Field>
       <Field label="Confirm password" htmlFor="pw2" error={formState.errors.confirm?.message}>

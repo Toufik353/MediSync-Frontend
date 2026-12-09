@@ -48,7 +48,9 @@ export function TwoFactorSetupPage() {
         </div>
         <div>
           <h1 className="text-2xl font-semibold">Save your backup codes</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Each code works once if you lose your phone. They will not be shown again.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Each code works once if you lose your phone. They will not be shown again.
+          </p>
         </div>
         <Card className="grid grid-cols-2 gap-2 p-4 font-mono text-sm">
           {done.codes.map((c) => (
@@ -56,19 +58,26 @@ export function TwoFactorSetupPage() {
           ))}
         </Card>
         <div className="flex gap-2">
-          <Button variant="outline" className="flex-1" onClick={() => downloadText('medisync-backup-codes.txt', done.codes.join('\n'))}>
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => downloadText('medisync-backup-codes.txt', done.codes.join('\n'))}
+          >
             <Download /> Download
           </Button>
           <Button
             variant="outline"
             className="flex-1"
-            onClick={() => navigator.clipboard.writeText(done.codes.join('\n')).then(() => toast.success('Copied'))}
+            onClick={() =>
+              navigator.clipboard.writeText(done.codes.join('\n')).then(() => toast.success('Copied'))
+            }
           >
             <Copy /> Copy
           </Button>
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={saved} onChange={(e) => setSaved(e.target.checked)} /> I have saved these codes somewhere safe
+          <Checkbox checked={saved} onChange={(e) => setSaved(e.target.checked)} /> I have saved these codes
+          somewhere safe
         </label>
         <Button
           size="lg"
@@ -103,10 +112,16 @@ export function TwoFactorSetupPage() {
     >
       <div>
         <h1 className="text-2xl font-semibold">Set up two-factor sign-in</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Required for doctors and admins. Scan with Google Authenticator, Microsoft Authenticator or Authy.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Required for doctors and admins. Scan with Google Authenticator, Microsoft Authenticator or Authy.
+        </p>
       </div>
       <div className="flex justify-center rounded-lg border bg-white p-4">
-        {qr ? <img src={qr} alt="QR code for your authenticator app" className="size-48" /> : <div className="size-48 animate-pulse rounded bg-muted" />}
+        {qr ? (
+          <img src={qr} alt="QR code for your authenticator app" className="size-48" />
+        ) : (
+          <div className="size-48 animate-pulse rounded bg-muted" />
+        )}
       </div>
       {secret && (
         <p className="text-center text-xs text-muted-foreground">
@@ -122,7 +137,11 @@ export function TwoFactorSetupPage() {
       <Button type="submit" size="lg" loading={busy} disabled={code.length !== 6}>
         Verify and turn on
       </Button>
-      {env.VITE_USE_MOCKS && <p className="rounded-md bg-info-soft p-2 text-center text-xs text-info">Demo mode: use code {DEMO_2FA_CODE}</p>}
+      {env.VITE_USE_MOCKS && (
+        <p className="rounded-md bg-info-soft p-2 text-center text-xs text-info">
+          Demo mode: use code {DEMO_2FA_CODE}
+        </p>
+      )}
     </form>
   )
 }

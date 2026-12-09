@@ -7,11 +7,28 @@ import { env } from '@/shared/lib/env'
 /** Every route is its own lazy bundle, so a patient opening a booking link never downloads the dashboard. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const L = (C: LazyExoticComponent<ComponentType<any>>) => (
-  <Suspense fallback={<div className="p-6"><PageSkeleton /></div>}>
+  <Suspense
+    fallback={
+      <>
+        {/* A slim top bar while a page's code loads; the skeleton fades in only if it takes a moment. */}
+        <div
+          className="fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-primary/15"
+          role="progressbar"
+          aria-label="Loading page"
+        >
+          <div className="h-full w-full origin-left bg-primary animate-progress" />
+        </div>
+        <div className="p-6 opacity-0 [animation:fade-in_200ms_ease-out_250ms_forwards]">
+          <PageSkeleton />
+        </div>
+      </>
+    }
+  >
     <C />
   </Suspense>
 )
-const page = <T,>(f: () => Promise<T>, name: keyof T) => lazy(() => f().then((m) => ({ default: m[name] as ComponentType })))
+const page = <T,>(f: () => Promise<T>, name: keyof T) =>
+  lazy(() => f().then((m) => ({ default: m[name] as ComponentType })))
 
 const Landing = page(() => import('@/pages/landing/LandingPage'), 'LandingPage')
 const AuthLayout = page(() => import('@/pages/auth/AuthLayout'), 'AuthLayout')

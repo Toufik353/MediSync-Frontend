@@ -1,26 +1,71 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, CloudOff, Eye, FileEdit, Keyboard, Loader2, Mail, MessageCircle, Plus, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CloudOff,
+  Eye,
+  FileEdit,
+  Keyboard,
+  Loader2,
+  Mail,
+  MessageCircle,
+  Plus,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import type { Patient } from '@/shared/api/types'
-import { useClinic, useFinishVisit, usePatientVisits, useReviseRx, useUpdatePatient, type ConsultationPayload } from '@/shared/api/queries'
+import {
+  useClinic,
+  useFinishVisit,
+  usePatientVisits,
+  useReviseRx,
+  useUpdatePatient,
+  type ConsultationPayload,
+} from '@/shared/api/queries'
 import { ApiError, friendlyMessage, toastError } from '@/shared/api/client'
 import { addDays, clinicDay, cn, fmtDate } from '@/shared/lib/utils'
 import { Badge, Button, Card, Checkbox, Field, Input, Kbd, Textarea } from '@/shared/ui/primitives'
 import { Dialog, DialogContent, Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/overlays'
 import { AllergyBadges, PatientBadge, StatusPill } from '@/shared/ui/domain'
-import { PrescriptionBuilder, rxErrors, type PrescriptionBuilderHandle } from '@/features/prescription/PrescriptionBuilder'
+import {
+  PrescriptionBuilder,
+  rxErrors,
+  type PrescriptionBuilderHandle,
+} from '@/features/prescription/PrescriptionBuilder'
 import { RxPreviewDialog } from '@/features/prescription/RxDocumentView'
 import { useConsultationDraft } from './useConsultationDraft'
 import { VitalsInput } from './VitalsInput'
+import { DatePicker } from '@/shared/ui/DateTimePicker'
 
-const COMMON_DX = ['Viral fever', 'Acute pharyngitis', 'Upper respiratory infection', 'Acute gastroenteritis', 'Gastritis', 'Hypertension', 'Type 2 diabetes', 'Migraine', 'Urinary tract infection', 'Allergic rhinitis', 'Low back pain', 'Anaemia']
+const COMMON_DX = [
+  'Viral fever',
+  'Acute pharyngitis',
+  'Upper respiratory infection',
+  'Acute gastroenteritis',
+  'Gastritis',
+  'Hypertension',
+  'Type 2 diabetes',
+  'Migraine',
+  'Urinary tract infection',
+  'Allergic rhinitis',
+  'Low back pain',
+  'Anaemia',
+]
 
 /**
  * FE-017: the doctor's main screen. Left: patient summary + past visits. Middle: vitals, complaints,
  * examination, diagnosis, notes. Right: prescription builder. Used full-screen and inside the video call panel.
  */
-export function ConsultationWorkspace({ data, layout = 'full', onFinished }: { data: ConsultationPayload; layout?: 'full' | 'panel'; onFinished?: () => void }) {
+export function ConsultationWorkspace({
+  data,
+  layout = 'full',
+  onFinished,
+}: {
+  data: ConsultationPayload
+  layout?: 'full' | 'panel'
+  onFinished?: () => void
+}) {
   const draft = useConsultationDraft(data)
   const clinic = useClinic()
   const builder = useRef<PrescriptionBuilderHandle>(null)
@@ -81,17 +126,48 @@ export function ConsultationWorkspace({ data, layout = 'full', onFinished }: { d
     <div className="grid gap-4">
       <section>
         <h3 className="mb-2 text-sm font-semibold">Vitals</h3>
-        <VitalsInput value={v.vitals} readOnly={readOnly} onChange={(vitals) => draft.setVisit({ ...v, vitals })} />
+        <VitalsInput
+          value={v.vitals}
+          readOnly={readOnly}
+          onChange={(vitals) => draft.setVisit({ ...v, vitals })}
+        />
       </section>
       <Field label="Complaints" htmlFor="cx-complaints">
-        <Textarea id="cx-complaints" rows={2} readOnly={readOnly} autoComplete="off" value={v.complaints} onChange={(e) => draft.setVisit({ ...v, complaints: e.target.value })} placeholder="Fever 2 days, sore throat…" />
+        <Textarea
+          id="cx-complaints"
+          rows={2}
+          readOnly={readOnly}
+          autoComplete="off"
+          value={v.complaints}
+          onChange={(e) => draft.setVisit({ ...v, complaints: e.target.value })}
+          placeholder="Fever 2 days, sore throat…"
+        />
       </Field>
       <Field label="Examination" htmlFor="cx-exam">
-        <Textarea id="cx-exam" rows={2} readOnly={readOnly} autoComplete="off" value={v.examination} onChange={(e) => draft.setVisit({ ...v, examination: e.target.value })} />
+        <Textarea
+          id="cx-exam"
+          rows={2}
+          readOnly={readOnly}
+          autoComplete="off"
+          value={v.examination}
+          onChange={(e) => draft.setVisit({ ...v, examination: e.target.value })}
+        />
       </Field>
-      <DiagnosisInput value={v.diagnosis} readOnly={readOnly} suggestions={[...data.pastDiagnoses, ...COMMON_DX]} onChange={(diagnosis) => draft.setVisit({ ...v, diagnosis })} />
+      <DiagnosisInput
+        value={v.diagnosis}
+        readOnly={readOnly}
+        suggestions={[...data.pastDiagnoses, ...COMMON_DX]}
+        onChange={(diagnosis) => draft.setVisit({ ...v, diagnosis })}
+      />
       <Field label="Private notes (not printed)" htmlFor="cx-notes">
-        <Textarea id="cx-notes" rows={2} readOnly={readOnly} autoComplete="off" value={v.notes} onChange={(e) => draft.setVisit({ ...v, notes: e.target.value })} />
+        <Textarea
+          id="cx-notes"
+          rows={2}
+          readOnly={readOnly}
+          autoComplete="off"
+          value={v.notes}
+          onChange={(e) => draft.setVisit({ ...v, notes: e.target.value })}
+        />
       </Field>
     </div>
   )
@@ -101,7 +177,12 @@ export function ConsultationWorkspace({ data, layout = 'full', onFinished }: { d
       {finalised && data.prescription && (
         <div className="flex flex-wrap items-center gap-2 rounded-md bg-success-soft p-2 text-sm text-success">
           <CheckCircle2 className="size-4" /> Finalised (v{data.prescription.version})
-          <Button size="sm" variant="outline" className="ml-auto" onClick={() => setPreview(data.prescription!.id)}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-auto"
+            onClick={() => setPreview(data.prescription!.id)}
+          >
             <Eye /> Preview
           </Button>
           <Button
@@ -138,7 +219,12 @@ export function ConsultationWorkspace({ data, layout = 'full', onFinished }: { d
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SaveIndicator saving={draft.saving} savedAt={draft.savedAt} dirty={draft.dirty} error={draft.error} />
+        <SaveIndicator
+          saving={draft.saving}
+          savedAt={draft.savedAt}
+          dirty={draft.dirty}
+          error={draft.error}
+        />
         <div className="ml-auto flex gap-2">
           {layout === 'full' && (
             <Button variant="ghost" size="sm" onClick={() => setShortcuts(true)}>
@@ -202,11 +288,26 @@ export function ConsultationWorkspace({ data, layout = 'full', onFinished }: { d
       <Dialog open={shortcuts} onOpenChange={setShortcuts}>
         <DialogContent title="Keyboard shortcuts">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-            <dt><Kbd>Ctrl K</Kbd></dt><dd>Search patients</dd>
-            <dt><Kbd>Alt M</Kbd></dt><dd>Add medicine</dd>
-            <dt><Kbd>Ctrl Enter</Kbd></dt><dd>Finish consultation</dd>
-            <dt><Kbd>?</Kbd></dt><dd>Show this list</dd>
-            <dt><Kbd>Tab</Kbd></dt><dd>Next field (medicine → dose → days)</dd>
+            <dt>
+              <Kbd>Ctrl K</Kbd>
+            </dt>
+            <dd>Search patients</dd>
+            <dt>
+              <Kbd>Alt M</Kbd>
+            </dt>
+            <dd>Add medicine</dd>
+            <dt>
+              <Kbd>Ctrl Enter</Kbd>
+            </dt>
+            <dd>Finish consultation</dd>
+            <dt>
+              <Kbd>?</Kbd>
+            </dt>
+            <dd>Show this list</dd>
+            <dt>
+              <Kbd>Tab</Kbd>
+            </dt>
+            <dd>Next field (medicine → dose → days)</dd>
           </dl>
         </DialogContent>
       </Dialog>
@@ -214,7 +315,17 @@ export function ConsultationWorkspace({ data, layout = 'full', onFinished }: { d
   )
 }
 
-function SaveIndicator({ saving, savedAt, dirty, error }: { saving: boolean; savedAt: Date | null; dirty: boolean; error: boolean }) {
+function SaveIndicator({
+  saving,
+  savedAt,
+  dirty,
+  error,
+}: {
+  saving: boolean
+  savedAt: Date | null
+  dirty: boolean
+  error: boolean
+}) {
   const [, tick] = useState(0)
   useEffect(() => {
     const t = setInterval(() => tick((x) => x + 1), 5000)
@@ -232,17 +343,34 @@ function SaveIndicator({ saving, savedAt, dirty, error }: { saving: boolean; sav
         <Loader2 className="size-3.5 animate-spin" /> Saving…
       </span>
     )
-  if (dirty) return <span className="text-xs text-muted-foreground">Unsaved changes · autosaves every 10 s</span>
+  if (dirty)
+    return <span className="text-xs text-muted-foreground">Unsaved changes · autosaves every 10 s</span>
   if (savedAt) {
     const s = Math.round((Date.now() - savedAt.getTime()) / 1000)
-    return <span className="text-xs text-success">Saved {s < 5 ? 'just now' : s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`}</span>
+    return (
+      <span className="text-xs text-success">
+        Saved {s < 5 ? 'just now' : s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`}
+      </span>
+    )
   }
   return <span className="text-xs text-muted-foreground">All changes saved</span>
 }
 
-function DiagnosisInput({ value, onChange, suggestions, readOnly }: { value: string[]; onChange: (v: string[]) => void; suggestions: string[]; readOnly?: boolean }) {
+function DiagnosisInput({
+  value,
+  onChange,
+  suggestions,
+  readOnly,
+}: {
+  value: string[]
+  onChange: (v: string[]) => void
+  suggestions: string[]
+  readOnly?: boolean
+}) {
   const [text, setText] = useState('')
-  const sugg = Array.from(new Set(suggestions)).filter((s) => !value.includes(s) && (!text || s.toLowerCase().includes(text.toLowerCase()))).slice(0, 6)
+  const sugg = Array.from(new Set(suggestions))
+    .filter((s) => !value.includes(s) && (!text || s.toLowerCase().includes(text.toLowerCase())))
+    .slice(0, 6)
   const add = (d: string) => {
     if (d.trim() && !value.includes(d.trim())) onChange([...value, d.trim()])
     setText('')
@@ -257,7 +385,11 @@ function DiagnosisInput({ value, onChange, suggestions, readOnly }: { value: str
           <Badge key={d} variant="default" className="py-1 text-sm">
             {d}
             {!readOnly && (
-              <button type="button" aria-label={`Remove ${d}`} onClick={() => onChange(value.filter((x) => x !== d))}>
+              <button
+                type="button"
+                aria-label={`Remove ${d}`}
+                onClick={() => onChange(value.filter((x) => x !== d))}
+              >
                 <X className="size-3" />
               </button>
             )}
@@ -281,7 +413,12 @@ function DiagnosisInput({ value, onChange, suggestions, readOnly }: { value: str
           />
           <div className="flex flex-wrap gap-1">
             {sugg.map((s) => (
-              <button key={s} type="button" onClick={() => add(s)} className="flex cursor-pointer items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:border-primary hover:text-primary">
+              <button
+                key={s}
+                type="button"
+                onClick={() => add(s)}
+                className="flex cursor-pointer items-center gap-0.5 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:border-primary hover:text-primary"
+              >
                 <Plus className="size-3" /> {s}
               </button>
             ))}
@@ -325,15 +462,25 @@ export function PatientSummary({ data }: { data: ConsultationPayload }) {
             .slice(0, 6)
             .map((x) => (
               <li key={x.id}>
-                <button type="button" onClick={() => setOpen(open === x.id ? null : x.id)} className="w-full cursor-pointer rounded-md border p-2 text-left text-sm hover:bg-muted/50">
+                <button
+                  type="button"
+                  onClick={() => setOpen(open === x.id ? null : x.id)}
+                  className="w-full cursor-pointer rounded-md border p-2 text-left text-sm hover:bg-muted/50"
+                >
                   <div className="flex justify-between gap-2">
                     <span className="font-medium">{x.diagnosis.join(', ') || 'Consultation'}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(x.date, { day: 'numeric', month: 'short' })}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {fmtDate(x.date, { day: 'numeric', month: 'short' })}
+                    </span>
                   </div>
                   {open === x.id && (
                     <div className="mt-1 grid gap-0.5 text-xs text-muted-foreground">
                       <span>{x.complaints}</span>
-                      {x.vitals.bpSystolic && <span>BP {x.vitals.bpSystolic}/{x.vitals.bpDiastolic} · Wt {x.vitals.weightKg ?? '—'} kg</span>}
+                      {x.vitals.bpSystolic && (
+                        <span>
+                          BP {x.vitals.bpSystolic}/{x.vitals.bpDiastolic} · Wt {x.vitals.weightKg ?? '—'} kg
+                        </span>
+                      )}
                       <span>{x.doctorName}</span>
                     </div>
                   )}
@@ -352,19 +499,37 @@ function QuickClinicalEdit({ patient }: { patient: Patient }) {
   const [conditions, setConditions] = useState(patient.conditions.join(', '))
   const [blood, setBlood] = useState(patient.bloodGroup ?? '')
   const upd = useUpdatePatient(patient.id)
-  const split = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean)
+  const split = (s: string) =>
+    s
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean)
   return (
     <>
-      <button type="button" className="w-fit text-xs text-primary hover:underline" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="w-fit text-xs text-primary hover:underline"
+        onClick={() => setOpen(true)}
+      >
         Edit allergies & conditions
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent title="Allergies and conditions">
           <Field label="Allergies (comma separated)" htmlFor="qa-all">
-            <Input id="qa-all" autoComplete="off" value={allergies} onChange={(e) => setAllergies(e.target.value)} />
+            <Input
+              id="qa-all"
+              autoComplete="off"
+              value={allergies}
+              onChange={(e) => setAllergies(e.target.value)}
+            />
           </Field>
           <Field label="Chronic conditions" htmlFor="qa-cond">
-            <Input id="qa-cond" autoComplete="off" value={conditions} onChange={(e) => setConditions(e.target.value)} />
+            <Input
+              id="qa-cond"
+              autoComplete="off"
+              value={conditions}
+              onChange={(e) => setConditions(e.target.value)}
+            />
           </Field>
           <Field label="Blood group" htmlFor="qa-bg">
             <Input id="qa-bg" autoComplete="off" value={blood} onChange={(e) => setBlood(e.target.value)} />
@@ -373,7 +538,10 @@ function QuickClinicalEdit({ patient }: { patient: Patient }) {
             <Button
               loading={upd.isPending}
               onClick={() =>
-                upd.mutate({ allergies: split(allergies), conditions: split(conditions), bloodGroup: blood || null }, { onSuccess: () => (toast.success('Updated'), setOpen(false)), onError: toastError })
+                upd.mutate(
+                  { allergies: split(allergies), conditions: split(conditions), bloodGroup: blood || null },
+                  { onSuccess: () => (toast.success('Updated'), setOpen(false)), onError: toastError },
+                )
               }
             >
               Save
@@ -385,7 +553,19 @@ function QuickClinicalEdit({ patient }: { patient: Patient }) {
   )
 }
 
-function FinishDialog({ open, onOpenChange, data, hasRx, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; data: ConsultationPayload; hasRx: boolean; onDone: (rxId: string | null) => void }) {
+function FinishDialog({
+  open,
+  onOpenChange,
+  data,
+  hasRx,
+  onDone,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  data: ConsultationPayload
+  hasRx: boolean
+  onDone: (rxId: string | null) => void
+}) {
   const finish = useFinishVisit()
   const [follow, setFollow] = useState<string>('')
   const [wa, setWa] = useState(true)
@@ -399,11 +579,15 @@ function FinishDialog({ open, onOpenChange, data, hasRx, onDone }: { open: boole
   ]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Finish consultation" description={`${data.patient.name} · ${data.appointment.doctor.name}`}>
+      <DialogContent
+        title="Finish consultation"
+        description={`${data.patient.name} · ${data.appointment.doctor.name}`}
+      >
         <div className="grid gap-4">
           {data.patient.allergies.length > 0 && (
             <p className="flex items-center gap-2 rounded-md bg-danger-soft p-2 text-sm text-danger">
-              <AlertTriangle className="size-4" /> Allergies: {data.patient.allergies.join(', ')}. Check the prescription.
+              <AlertTriangle className="size-4" /> Allergies: {data.patient.allergies.join(', ')}. Check the
+              prescription.
             </p>
           )}
           <div className="grid gap-2">
@@ -413,25 +597,46 @@ function FinishDialog({ open, onOpenChange, data, hasRx, onDone }: { open: boole
                 None
               </Button>
               {chips.map(([l, d]) => (
-                <Button key={l} size="sm" variant={follow === addDays(today, d) ? 'default' : 'outline'} onClick={() => setFollow(addDays(today, d))}>
+                <Button
+                  key={l}
+                  size="sm"
+                  variant={follow === addDays(today, d) ? 'default' : 'outline'}
+                  onClick={() => setFollow(addDays(today, d))}
+                >
                   {l}
                 </Button>
               ))}
-              <Input type="date" className="h-8 w-40" min={today} value={follow} onChange={(e) => setFollow(e.target.value)} aria-label="Follow-up date" />
+              <DatePicker
+                className="h-8 w-48"
+                min={today}
+                value={follow}
+                onChange={setFollow}
+                aria-label="Follow-up date"
+                placeholder="Follow-up date"
+              />
             </div>
           </div>
           {hasRx && (
             <div className="grid gap-2">
               <span className="text-sm font-medium">Send prescription to the patient</span>
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={wa} onChange={(e) => setWa(e.target.checked)} /> <MessageCircle className="size-4 text-success" /> WhatsApp ({data.patient.phone})
+                <Checkbox checked={wa} onChange={(e) => setWa(e.target.checked)} />{' '}
+                <MessageCircle className="size-4 text-success" /> WhatsApp ({data.patient.phone})
               </label>
               <label className={cn('flex items-center gap-2 text-sm', !data.patient.email && 'opacity-60')}>
-                <Checkbox checked={email} disabled={!data.patient.email} onChange={(e) => setEmail(e.target.checked)} /> <Mail className="size-4 text-info" /> Email {data.patient.email ? `(${data.patient.email})` : '(no email on file)'}
+                <Checkbox
+                  checked={email}
+                  disabled={!data.patient.email}
+                  onChange={(e) => setEmail(e.target.checked)}
+                />{' '}
+                <Mail className="size-4 text-info" /> Email{' '}
+                {data.patient.email ? `(${data.patient.email})` : '(no email on file)'}
               </label>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">Finishing locks the visit notes and the prescription. You can still issue a revised version later.</p>
+          <p className="text-xs text-muted-foreground">
+            Finishing locks the visit notes and the prescription. You can still issue a revised version later.
+          </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Keep editing
@@ -440,10 +645,16 @@ function FinishDialog({ open, onOpenChange, data, hasRx, onDone }: { open: boole
               loading={finish.isPending}
               onClick={() =>
                 finish.mutate(
-                  { visitId: data.visit.id, followUpDate: follow || null, send: [...(wa ? ['whatsapp' as const] : []), ...(email ? ['email' as const] : [])] },
+                  {
+                    visitId: data.visit.id,
+                    followUpDate: follow || null,
+                    send: [...(wa ? ['whatsapp' as const] : []), ...(email ? ['email' as const] : [])],
+                  },
                   {
                     onSuccess: (r) => {
-                      toast.success(hasRx ? 'Consultation finished. Prescription sent.' : 'Consultation finished')
+                      toast.success(
+                        hasRx ? 'Consultation finished. Prescription sent.' : 'Consultation finished',
+                      )
                       onDone(r.prescription?.id ?? null)
                     },
                     onError: (e) => toast.error(e instanceof ApiError ? e.message : friendlyMessage(e)),

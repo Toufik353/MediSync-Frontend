@@ -8,7 +8,18 @@ import { toastError } from '@/shared/api/client'
 import { parseDosage, totalQuantity } from '@/shared/lib/dosage'
 import { cn } from '@/shared/lib/utils'
 import { Badge, Button, Field, Input, Kbd, Textarea } from '@/shared/ui/primitives'
-import { Dialog, DialogContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Popover, PopoverAnchor, PopoverContent } from '@/shared/ui/overlays'
+import {
+  Dialog,
+  DialogContent,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from '@/shared/ui/overlays'
 import { DictationButton } from './DictationButton'
 
 export const TIMINGS: { id: FoodTiming; label: string }[] = [
@@ -48,7 +59,10 @@ export const PrescriptionBuilder = forwardRef<
     aiEnabled?: boolean
     showErrors?: boolean
   }
->(function PrescriptionBuilder({ items, advice, onChange, onAdviceChange, readOnly, aiEnabled, showErrors }, ref) {
+>(function PrescriptionBuilder(
+  { items, advice, onChange, onAdviceChange, readOnly, aiEnabled, showErrors },
+  ref,
+) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -71,7 +85,8 @@ export const PrescriptionBuilder = forwardRef<
     // Move straight to the dose of the new row.
     setTimeout(() => document.getElementById(`dose-${row.id}`)?.focus(), 30)
   }
-  const patch = (id: string, p: Partial<RxItem>) => onChange(items.map((i) => (i.id === id ? { ...i, ...p } : i)))
+  const patch = (id: string, p: Partial<RxItem>) =>
+    onChange(items.map((i) => (i.id === id ? { ...i, ...p } : i)))
   const move = (idx: number, dir: -1 | 1) => {
     const next = [...items]
     const [r] = next.splice(idx, 1)
@@ -123,14 +138,22 @@ export const PrescriptionBuilder = forwardRef<
                       onSelect={() => add(`${m.name} ${m.strength}`)}
                       className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm data-[selected=true]:bg-muted"
                     >
-                      {m.favourite ? <Star className="size-3.5 fill-warning text-warning" /> : <span className="size-3.5" />}
+                      {m.favourite ? (
+                        <Star className="size-3.5 fill-warning text-warning" />
+                      ) : (
+                        <span className="size-3.5" />
+                      )}
                       <span className="font-medium">{m.name}</span>
                       <span className="text-muted-foreground">{m.strength}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{m.form}</span>
                     </Command.Item>
                   ))}
                   {query.trim().length > 2 && (
-                    <Command.Item value="__free" onSelect={() => add(query.trim(), true)} className="cursor-pointer rounded px-2 py-1.5 text-sm data-[selected=true]:bg-muted">
+                    <Command.Item
+                      value="__free"
+                      onSelect={() => add(query.trim(), true)}
+                      className="cursor-pointer rounded px-2 py-1.5 text-sm data-[selected=true]:bg-muted"
+                    >
                       Add “{query.trim()}” as written
                     </Command.Item>
                   )}
@@ -158,18 +181,28 @@ export const PrescriptionBuilder = forwardRef<
                   {t.name} <span className="ml-auto text-xs text-muted-foreground">{t.items.length}</span>
                 </DropdownMenuItem>
               ))}
-              {!templates.data?.length && <div className="px-2 py-1.5 text-sm text-muted-foreground">No templates yet</div>}
+              {!templates.data?.length && (
+                <div className="px-2 py-1.5 text-sm text-muted-foreground">No templates yet</div>
+              )}
               <DropdownMenuItem disabled={!items.length} onSelect={() => setSaveTpl(true)}>
                 <BookmarkPlus /> Save current as template
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          {aiEnabled && <DictationButton onDraft={(rows) => onChange([...items, ...rows.map((r) => ({ ...r, id: rid() }))])} />}
+          {aiEnabled && (
+            <DictationButton
+              onDraft={(rows) => onChange([...items, ...rows.map((r) => ({ ...r, id: rid() }))])}
+            />
+          )}
         </div>
       )}
 
       <ol className="grid gap-2" aria-label="Medicines">
-        {!items.length && <li className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">No medicines yet. Search above or add a template.</li>}
+        {!items.length && (
+          <li className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
+            No medicines yet. Search above or add a template.
+          </li>
+        )}
         {items.map((i, idx) => {
           const parsed = parseDosage(i.dose)
           const qty = totalQuantity(parsed, i.days)
@@ -237,7 +270,12 @@ export const PrescriptionBuilder = forwardRef<
                           aria-checked={i.timing === t.id}
                           disabled={readOnly}
                           onClick={() => patch(i.id, { timing: t.id })}
-                          className={cn('cursor-pointer rounded-full border px-2 py-0.5 text-xs', i.timing === t.id ? 'border-primary bg-primary-soft text-primary' : 'text-muted-foreground')}
+                          className={cn(
+                            'cursor-pointer rounded-full border px-2 py-0.5 text-xs',
+                            i.timing === t.id
+                              ? 'border-primary bg-primary-soft text-primary'
+                              : 'text-muted-foreground',
+                          )}
                         >
                           {t.label}
                         </button>
@@ -245,7 +283,14 @@ export const PrescriptionBuilder = forwardRef<
                     </div>
                   </div>
                   <div className="mt-1 text-xs">
-                    {err ? <span className="text-danger">{err}</span> : parsed ? <span className="text-muted-foreground">{parsed.label}{qty ? ` · ${qty} total` : ''}</span> : null}
+                    {err ? (
+                      <span className="text-danger">{err}</span>
+                    ) : parsed ? (
+                      <span className="text-muted-foreground">
+                        {parsed.label}
+                        {qty ? ` · ${qty} total` : ''}
+                      </span>
+                    ) : null}
                   </div>
                   {(!readOnly || i.instructions) && (
                     <input
@@ -262,20 +307,43 @@ export const PrescriptionBuilder = forwardRef<
                 {!readOnly && (
                   <div className="flex flex-col gap-0.5">
                     {i.aiDraft ? (
-                      <Button size="icon-sm" variant="ghost" aria-label="Accept AI row" title="Accept" onClick={() => patch(i.id, { aiDraft: false })}>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label="Accept AI row"
+                        title="Accept"
+                        onClick={() => patch(i.id, { aiDraft: false })}
+                      >
                         <Check className="text-success" />
                       </Button>
                     ) : (
                       <>
-                        <Button size="icon-sm" variant="ghost" aria-label="Move up" disabled={idx === 0} onClick={() => move(idx, -1)}>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label="Move up"
+                          disabled={idx === 0}
+                          onClick={() => move(idx, -1)}
+                        >
                           <ArrowUp />
                         </Button>
-                        <Button size="icon-sm" variant="ghost" aria-label="Move down" disabled={idx === items.length - 1} onClick={() => move(idx, 1)}>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label="Move down"
+                          disabled={idx === items.length - 1}
+                          onClick={() => move(idx, 1)}
+                        >
                           <ArrowDown />
                         </Button>
                       </>
                     )}
-                    <Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={() => onChange(items.filter((x) => x.id !== i.id))}>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="Remove"
+                      onClick={() => onChange(items.filter((x) => x.id !== i.id))}
+                    >
                       {i.aiDraft ? <X className="text-danger" /> : <Trash2 />}
                     </Button>
                   </div>
@@ -287,7 +355,15 @@ export const PrescriptionBuilder = forwardRef<
       </ol>
 
       <Field label="Advice" htmlFor="rx-advice">
-        <Textarea id="rx-advice" rows={2} readOnly={readOnly} value={advice} onChange={(e) => onAdviceChange(e.target.value)} autoComplete="off" placeholder="Diet, rest, warning signs…" />
+        <Textarea
+          id="rx-advice"
+          rows={2}
+          readOnly={readOnly}
+          value={advice}
+          onChange={(e) => onAdviceChange(e.target.value)}
+          autoComplete="off"
+          placeholder="Diet, rest, warning signs…"
+        />
       </Field>
       {!readOnly && (
         <p className="text-xs text-muted-foreground">
@@ -299,7 +375,17 @@ export const PrescriptionBuilder = forwardRef<
   )
 })
 
-function SaveTemplateDialog({ open, onOpenChange, items, advice }: { open: boolean; onOpenChange: (o: boolean) => void; items: RxItem[]; advice: string }) {
+function SaveTemplateDialog({
+  open,
+  onOpenChange,
+  items,
+  advice,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  items: RxItem[]
+  advice: string
+}) {
   const [name, setName] = useState('')
   const save = useSaveTemplate()
   useEffect(() => {
@@ -307,9 +393,18 @@ function SaveTemplateDialog({ open, onOpenChange, items, advice }: { open: boole
   }, [open])
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Save as template" description={`${items.length} medicine(s) and the advice will be saved.`}>
+      <DialogContent
+        title="Save as template"
+        description={`${items.length} medicine(s) and the advice will be saved.`}
+      >
         <Field label="Template name" htmlFor="tpl-name">
-          <Input id="tpl-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Viral fever adult" />
+          <Input
+            id="tpl-name"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Viral fever adult"
+          />
         </Field>
         <div className="flex justify-end">
           <Button
@@ -318,7 +413,10 @@ function SaveTemplateDialog({ open, onOpenChange, items, advice }: { open: boole
             onClick={() =>
               save.mutate(
                 { name: name.trim(), items: items.map(({ id: _id, aiDraft: _a, ...rest }) => rest), advice },
-                { onSuccess: () => (toast.success('Template saved'), onOpenChange(false)), onError: toastError },
+                {
+                  onSuccess: () => (toast.success('Template saved'), onOpenChange(false)),
+                  onError: toastError,
+                },
               )
             }
           >

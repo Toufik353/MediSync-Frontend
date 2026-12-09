@@ -58,7 +58,8 @@ export const keys = {
 }
 
 // ---------------- Clinic & staff ----------------
-export const useClinic = (enabled = true) => useQuery({ queryKey: keys.clinic, queryFn: () => api<Clinic>('/clinic'), enabled })
+export const useClinic = (enabled = true) =>
+  useQuery({ queryKey: keys.clinic, queryFn: () => api<Clinic>('/clinic'), enabled })
 
 export function useUpdateClinic() {
   const qc = useQueryClient()
@@ -68,13 +69,16 @@ export function useUpdateClinic() {
   })
 }
 
-export const useDoctors = () => useQuery({ queryKey: keys.doctors, queryFn: () => api<Doctor[]>('/doctors'), staleTime: 60_000 })
+export const useDoctors = () =>
+  useQuery({ queryKey: keys.doctors, queryFn: () => api<Doctor[]>('/doctors'), staleTime: 60_000 })
 
 export function useSaveDoctor() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (d: Partial<Doctor> & { email?: string; isMe?: boolean }) =>
-      d.id ? api<Doctor>(`/doctors/${d.id}`, { method: 'PATCH', body: d }) : api<Doctor>('/doctors', { method: 'POST', body: d }),
+      d.id
+        ? api<Doctor>(`/doctors/${d.id}`, { method: 'PATCH', body: d })
+        : api<Doctor>('/doctors', { method: 'POST', body: d }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.doctors })
       qc.invalidateQueries({ queryKey: keys.staff })
@@ -92,7 +96,8 @@ export const useSchedule = (doctorId: string | undefined) =>
 export function useSaveSchedule(doctorId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (blocks: ScheduleBlock[]) => api<{ blocks: ScheduleBlock[] }>(`/doctors/${doctorId}/schedule`, { method: 'PUT', body: { blocks } }),
+    mutationFn: (blocks: ScheduleBlock[]) =>
+      api<{ blocks: ScheduleBlock[] }>(`/doctors/${doctorId}/schedule`, { method: 'PUT', body: { blocks } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.schedule(doctorId) })
       qc.invalidateQueries({ queryKey: ['slots'] })
@@ -104,7 +109,10 @@ export function useAddLeave(doctorId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (b: { from: string; to: string; reason?: string; preview?: boolean }) =>
-      api<{ leave: Leave | null; affected: AppointmentWithRefs[] }>(`/doctors/${doctorId}/leaves`, { method: 'POST', body: b }),
+      api<{ leave: Leave | null; affected: AppointmentWithRefs[] }>(`/doctors/${doctorId}/leaves`, {
+        method: 'POST',
+        body: b,
+      }),
     onSuccess: (_r, v) => {
       if (!v.preview) {
         qc.invalidateQueries({ queryKey: keys.schedule(doctorId) })
@@ -127,7 +135,8 @@ export const useStaff = () => useQuery({ queryKey: keys.staff, queryFn: () => ap
 export function useInviteStaff() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: { name: string; email: string; role: 'receptionist' | 'admin' }) => api<StaffUser>('/staff/invite', { method: 'POST', body: b }),
+    mutationFn: (b: { name: string; email: string; role: 'receptionist' | 'admin' }) =>
+      api<StaffUser>('/staff/invite', { method: 'POST', body: b }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.staff }),
   })
 }
@@ -135,7 +144,8 @@ export function useInviteStaff() {
 export function useSetStaffStatus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: 'active' | 'deactivated' }) => api<StaffUser>(`/staff/${id}`, { method: 'PATCH', body: { status } }),
+    mutationFn: ({ id, status }: { id: string; status: 'active' | 'deactivated' }) =>
+      api<StaffUser>(`/staff/${id}`, { method: 'PATCH', body: { status } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: keys.staff })
       qc.invalidateQueries({ queryKey: keys.doctors })
@@ -182,7 +192,11 @@ export function useAppointmentAction() {
         if (!list) continue
         qc.setQueryData(
           k,
-          list.map((a) => (a.id === id ? { ...a, status: action === 'check_in' ? ('checked_in' as const) : ('no_show' as const) } : a)),
+          list.map((a) =>
+            a.id === id
+              ? { ...a, status: action === 'check_in' ? ('checked_in' as const) : ('no_show' as const) }
+              : a,
+          ),
         )
       }
       return { snapshots }
@@ -210,7 +224,14 @@ export function useCollectPayment() {
   })
 }
 
-export type NewPatientInput = { name: string; phone: string; gender: Patient['gender']; dob?: string | null; ageYears?: number | null; email?: string | null }
+export type NewPatientInput = {
+  name: string
+  phone: string
+  gender: Patient['gender']
+  dob?: string | null
+  ageYears?: number | null
+  email?: string | null
+}
 
 export function useWalkIn() {
   const qc = useQueryClient()
@@ -233,12 +254,14 @@ export const usePatients = (q: string, page: number, pageSize = 10) =>
     staleTime: 30_000,
   })
 
-export const matchPatients = (phone: string) => api<Patient[]>('/patients/match', { method: 'POST', body: { phone } })
+export const matchPatients = (phone: string) =>
+  api<Patient[]>('/patients/match', { method: 'POST', body: { phone } })
 
 export function useCreatePatient() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: NewPatientInput & { force?: boolean }) => api<Patient>('/patients', { method: 'POST', body: b }),
+    mutationFn: (b: NewPatientInput & { force?: boolean }) =>
+      api<Patient>('/patients', { method: 'POST', body: b }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['patients', 'list'] }),
   })
 }
@@ -255,17 +278,41 @@ export function useUpdatePatient(id: string) {
 }
 
 export const usePatient = (id: string | undefined) =>
-  useQuery({ queryKey: keys.patient(id ?? ''), queryFn: () => api<Patient>(`/patients/${id}`), enabled: !!id })
+  useQuery({
+    queryKey: keys.patient(id ?? ''),
+    queryFn: () => api<Patient>(`/patients/${id}`),
+    enabled: !!id,
+  })
 export const useTimeline = (id: string, enabled = true) =>
-  useQuery({ queryKey: keys.timeline(id), queryFn: () => api<TimelineItem[]>(`/patients/${id}/timeline`), enabled })
+  useQuery({
+    queryKey: keys.timeline(id),
+    queryFn: () => api<TimelineItem[]>(`/patients/${id}/timeline`),
+    enabled,
+  })
 export const usePatientVisits = (id: string, enabled = true) =>
-  useQuery({ queryKey: keys.visits(id), queryFn: () => api<(Visit & { doctorName?: string })[]>(`/patients/${id}/visits`), enabled })
+  useQuery({
+    queryKey: keys.visits(id),
+    queryFn: () => api<(Visit & { doctorName?: string })[]>(`/patients/${id}/visits`),
+    enabled,
+  })
 export const usePatientRx = (id: string, enabled = true) =>
-  useQuery({ queryKey: keys.rxList(id), queryFn: () => api<Prescription[]>(`/patients/${id}/prescriptions`), enabled })
+  useQuery({
+    queryKey: keys.rxList(id),
+    queryFn: () => api<Prescription[]>(`/patients/${id}/prescriptions`),
+    enabled,
+  })
 export const useAttachments = (id: string, enabled = true) =>
-  useQuery({ queryKey: keys.attachments(id), queryFn: () => api<Attachment[]>(`/patients/${id}/attachments`), enabled })
+  useQuery({
+    queryKey: keys.attachments(id),
+    queryFn: () => api<Attachment[]>(`/patients/${id}/attachments`),
+    enabled,
+  })
 export const useVitalsTrend = (id: string, enabled = true) =>
-  useQuery({ queryKey: keys.vitals(id), queryFn: () => api<(Vitals & { date: string; label: string })[]>(`/patients/${id}/vitals`), enabled })
+  useQuery({
+    queryKey: keys.vitals(id),
+    queryFn: () => api<(Vitals & { date: string; label: string })[]>(`/patients/${id}/vitals`),
+    enabled,
+  })
 
 export function useAddAttachment(patientId: string) {
   const qc = useQueryClient()
@@ -302,15 +349,27 @@ export const useConsultation = (appointmentId: string) =>
     refetchOnWindowFocus: false,
   })
 
-export const saveVisit = (id: string, patch: Partial<Visit>) => api<Visit>(`/visits/${id}`, { method: 'PATCH', body: patch })
+export const saveVisit = (id: string, patch: Partial<Visit>) =>
+  api<Visit>(`/visits/${id}`, { method: 'PATCH', body: patch })
 export const saveRx = (id: string, body: { items: RxItem[]; advice: string; followUpDate?: string | null }) =>
   api<Prescription>(`/prescriptions/${id}`, { method: 'PUT', body })
 
 export function useFinishVisit() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ visitId, followUpDate, send }: { visitId: string; followUpDate?: string | null; send: ('whatsapp' | 'email')[] }) =>
-      api<{ visit: Visit; prescription: Prescription | null }>(`/visits/${visitId}/finish`, { method: 'POST', body: { followUpDate, send } }),
+    mutationFn: ({
+      visitId,
+      followUpDate,
+      send,
+    }: {
+      visitId: string
+      followUpDate?: string | null
+      send: ('whatsapp' | 'email')[]
+    }) =>
+      api<{ visit: Visit; prescription: Prescription | null }>(`/visits/${visitId}/finish`, {
+        method: 'POST',
+        body: { followUpDate, send },
+      }),
     onSuccess: () => {
       invalidateAppointments(qc)
       qc.invalidateQueries({ queryKey: ['consultation'] })
@@ -322,19 +381,44 @@ export function useFinishVisit() {
 export interface RxDocument {
   prescription: Prescription
   visit: { date: string; vitals: Vitals; complaints: string; diagnosis: string[] } | null
-  doctor: { name: string; qualification: string; registrationNo: string; specialty: string; signatureFileId?: string | null }
-  clinic: { name: string; address: string; city: string; phone: string; email: string; logoFileId?: string | null; letterheadNote?: string }
-  patient: { name: string; ageYears?: number | null; gender: Patient['gender']; allergies: string[]; phone: string }
+  doctor: {
+    name: string
+    qualification: string
+    registrationNo: string
+    specialty: string
+    signatureFileId?: string | null
+  }
+  clinic: {
+    name: string
+    address: string
+    city: string
+    phone: string
+    email: string
+    logoFileId?: string | null
+    letterheadNote?: string
+  }
+  patient: {
+    name: string
+    ageYears?: number | null
+    gender: Patient['gender']
+    allergies: string[]
+    phone: string
+  }
   versions: { id: string; version: number; status: Prescription['status']; finalisedAt?: string | null }[]
 }
 
 export const useRxDocument = (id: string | null) =>
-  useQuery({ queryKey: keys.rxDoc(id ?? ''), queryFn: () => api<RxDocument>(`/prescriptions/${id}`), enabled: !!id })
+  useQuery({
+    queryKey: keys.rxDoc(id ?? ''),
+    queryFn: () => api<RxDocument>(`/prescriptions/${id}`),
+    enabled: !!id,
+  })
 
 export function useSendRx() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, channel }: { id: string; channel: 'whatsapp' | 'email' }) => api<Prescription>(`/prescriptions/${id}/send`, { method: 'POST', body: { channel } }),
+    mutationFn: ({ id, channel }: { id: string; channel: 'whatsapp' | 'email' }) =>
+      api<Prescription>(`/prescriptions/${id}/send`, { method: 'POST', body: { channel } }),
     onSuccess: (_r, v) => qc.invalidateQueries({ queryKey: keys.rxDoc(v.id) }),
   })
 }
@@ -348,14 +432,21 @@ export function useReviseRx() {
 }
 
 export const useMedicines = (q: string) =>
-  useQuery({ queryKey: keys.medicines(q), queryFn: () => api<Medicine[]>('/medicines', { query: { q } }), staleTime: 5 * 60_000, placeholderData: keepPreviousData })
+  useQuery({
+    queryKey: keys.medicines(q),
+    queryFn: () => api<Medicine[]>('/medicines', { query: { q } }),
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  })
 
-export const useTemplates = () => useQuery({ queryKey: keys.templates, queryFn: () => api<RxTemplate[]>('/rx-templates') })
+export const useTemplates = () =>
+  useQuery({ queryKey: keys.templates, queryFn: () => api<RxTemplate[]>('/rx-templates') })
 
 export function useSaveTemplate() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (b: { name: string; items: Omit<RxItem, 'id'>[]; advice: string }) => api<RxTemplate>('/rx-templates', { method: 'POST', body: b }),
+    mutationFn: (b: { name: string; items: Omit<RxItem, 'id'>[]; advice: string }) =>
+      api<RxTemplate>('/rx-templates', { method: 'POST', body: b }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.templates }),
   })
 }
@@ -363,18 +454,25 @@ export function useSaveTemplate() {
 // ---------------- Payments, reports, billing ----------------
 export type PaymentRow = Payment & { patientName: string }
 export const usePayments = (from: string, to: string) =>
-  useQuery({ queryKey: keys.payments(from, to), queryFn: () => api<PaymentRow[]>('/payments', { query: { from, to } }) })
+  useQuery({
+    queryKey: keys.payments(from, to),
+    queryFn: () => api<PaymentRow[]>('/payments', { query: { from, to } }),
+  })
 
 export function useRefund() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, amount, reason }: { id: string; amount: number; reason?: string }) => api<Payment>(`/payments/${id}/refund`, { method: 'POST', body: { amount, reason } }),
+    mutationFn: ({ id, amount, reason }: { id: string; amount: number; reason?: string }) =>
+      api<Payment>(`/payments/${id}/refund`, { method: 'POST', body: { amount, reason } }),
     onSuccess: () => invalidateAppointments(qc),
   })
 }
 
 export const useReports = (from: string, to: string, doctorId: string) =>
-  useQuery({ queryKey: keys.reports(from, to, doctorId), queryFn: () => api<ReportsSummary>('/reports/summary', { query: { from, to, doctorId } }) })
+  useQuery({
+    queryKey: keys.reports(from, to, doctorId),
+    queryFn: () => api<ReportsSummary>('/reports/summary', { query: { from, to, doctorId } }),
+  })
 
 export interface BillingInfo {
   plan: PlanState
@@ -382,19 +480,27 @@ export interface BillingInfo {
   invoices: { id: string; date: string; amount: number; status: string }[]
   doctors: number
 }
-export const useBilling = () => useQuery({ queryKey: keys.billing, queryFn: () => api<BillingInfo>('/billing') })
+export const useBilling = () =>
+  useQuery({ queryKey: keys.billing, queryFn: () => api<BillingInfo>('/billing') })
 
 // ---------------- Super admin ----------------
-export const useAdminClinics = () => useQuery({ queryKey: keys.adminClinics, queryFn: () => api<PlatformClinic[]>('/admin/clinics') })
-export const useVideoQuality = () => useQuery({ queryKey: keys.videoQuality, queryFn: () => api<VideoQualityRow[]>('/admin/video-quality') })
+export const useAdminClinics = () =>
+  useQuery({ queryKey: keys.adminClinics, queryFn: () => api<PlatformClinic[]>('/admin/clinics') })
+export const useVideoQuality = () =>
+  useQuery({ queryKey: keys.videoQuality, queryFn: () => api<VideoQualityRow[]>('/admin/video-quality') })
 export function useAdminClinicAction() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'extend-trial' | 'suspend' | 'reactivate' }) => api<PlanState>(`/admin/clinics/${id}/${action}`, { method: 'POST' }),
+    mutationFn: ({ id, action }: { id: string; action: 'extend-trial' | 'suspend' | 'reactivate' }) =>
+      api<PlanState>(`/admin/clinics/${id}/${action}`, { method: 'POST' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.adminClinics }),
   })
 }
 
 // ---------------- Dev inbox ----------------
 export const useInbox = (q: string) =>
-  useQuery({ queryKey: keys.inbox(q), queryFn: () => api<NotificationRow[]>('/dev/notifications', { query: { q }, auth: 'none' }), refetchInterval: 5000 })
+  useQuery({
+    queryKey: keys.inbox(q),
+    queryFn: () => api<NotificationRow[]>('/dev/notifications', { query: { q } }),
+    refetchInterval: 5000,
+  })

@@ -16,7 +16,9 @@ export function ForgotPage() {
       <div className="grid gap-3">
         <MailCheck className="size-8 text-primary" />
         <h1 className="text-2xl font-semibold">Check your email</h1>
-        <p className="text-sm text-muted-foreground">If an account exists for that email, a reset link is on its way. It works for 30 minutes.</p>
+        <p className="text-sm text-muted-foreground">
+          If an account exists for that email, a reset link is on its way. It works for 30 minutes.
+        </p>
         {env.VITE_USE_MOCKS && (
           <p className="rounded-md bg-info-soft p-2 text-xs text-info">
             Demo mode: open the{' '}

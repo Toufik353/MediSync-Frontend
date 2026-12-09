@@ -15,13 +15,17 @@ export function DialogContent({
   description,
   wide,
   ...props
-}: React.ComponentProps<typeof D.Content> & { title: React.ReactNode; description?: React.ReactNode; wide?: boolean }) {
+}: React.ComponentProps<typeof D.Content> & {
+  title: React.ReactNode
+  description?: React.ReactNode
+  wide?: boolean
+}) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px]" />
+      <D.Overlay className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] animate-overlay-in" />
       <D.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 grid max-h-[92vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-surface p-5 shadow-xl animate-in',
+          'fixed left-1/2 top-1/2 z-50 grid max-h-[92vh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-surface p-5 shadow-xl animate-dialog-in',
           wide ? 'max-w-3xl' : 'max-w-lg',
           className,
         )}
@@ -33,7 +37,9 @@ export function DialogContent({
             {description ? (
               <D.Description className="text-sm text-muted-foreground">{description}</D.Description>
             ) : (
-              <D.Description className="sr-only">{typeof title === 'string' ? title : 'Dialog'}</D.Description>
+              <D.Description className="sr-only">
+                {typeof title === 'string' ? title : 'Dialog'}
+              </D.Description>
             )}
           </div>
           <D.Close asChild>
@@ -60,13 +66,18 @@ export function SheetContent({
     <D.Portal>
       <D.Overlay className="fixed inset-0 z-50 bg-slate-900/30" />
       <D.Content
-        className={cn('fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l bg-surface p-5 shadow-xl animate-in', className)}
+        className={cn(
+          'fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-4 overflow-y-auto border-l bg-surface p-5 shadow-xl animate-sheet-in',
+          className,
+        )}
         {...props}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="grid gap-1">
             <D.Title className="text-lg font-semibold">{title}</D.Title>
-            <D.Description className={description ? 'text-sm text-muted-foreground' : 'sr-only'}>{description ?? 'Details'}</D.Description>
+            <D.Description className={description ? 'text-sm text-muted-foreground' : 'sr-only'}>
+              {description ?? 'Details'}
+            </D.Description>
           </div>
           <D.Close asChild>
             <Button variant="ghost" size="icon-sm" aria-label="Close">
@@ -82,7 +93,15 @@ export function SheetContent({
 
 export const Tabs = T.Root
 export function TabsList({ className, ...props }: React.ComponentProps<typeof T.List>) {
-  return <T.List className={cn('inline-flex h-9 items-center gap-1 rounded-md bg-muted p-1 text-muted-foreground', className)} {...props} />
+  return (
+    <T.List
+      className={cn(
+        'inline-flex h-9 max-w-full items-center gap-1 overflow-x-auto rounded-md bg-muted p-1 text-muted-foreground [scrollbar-width:none]',
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof T.Trigger>) {
   return (
@@ -104,14 +123,21 @@ export const DropdownMenuTrigger = DM.Trigger
 export function DropdownMenuContent({ className, ...props }: React.ComponentProps<typeof DM.Content>) {
   return (
     <DM.Portal>
-      <DM.Content sideOffset={6} className={cn('z-50 min-w-44 rounded-md border bg-surface p-1 shadow-lg animate-in', className)} {...props} />
+      <DM.Content
+        sideOffset={6}
+        className={cn('z-50 min-w-44 rounded-md border bg-surface p-1 shadow-lg animate-in', className)}
+        {...props}
+      />
     </DM.Portal>
   )
 }
 export function DropdownMenuItem({ className, ...props }: React.ComponentProps<typeof DM.Item>) {
   return (
     <DM.Item
-      className={cn('flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-muted [&_svg]:size-4', className)}
+      className={cn(
+        'flex cursor-pointer select-none items-center gap-2 rounded px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-muted [&_svg]:size-4',
+        className,
+      )}
       {...props}
     />
   )
@@ -127,7 +153,11 @@ export const PopoverAnchor = P.Anchor
 export function PopoverContent({ className, ...props }: React.ComponentProps<typeof P.Content>) {
   return (
     <P.Portal>
-      <P.Content sideOffset={4} className={cn('z-50 rounded-md border bg-surface p-2 shadow-lg animate-in', className)} {...props} />
+      <P.Content
+        sideOffset={4}
+        className={cn('z-50 rounded-md border bg-surface p-2 shadow-lg animate-in', className)}
+        {...props}
+      />
     </P.Portal>
   )
 }

@@ -36,7 +36,8 @@ export function TestCheckout({
     <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()}>
       <DialogContent title="Complete payment" description={description} className="max-w-sm">
         <div className="flex items-center gap-2 rounded-md bg-warning-soft p-2 text-xs text-warning">
-          <FlaskConical className="size-4 shrink-0" /> Test mode. No real money moves. This stands in for the payment gateway.
+          <FlaskConical className="size-4 shrink-0" /> Test mode. No real money moves. This stands in for the
+          payment gateway.
         </div>
         <div className="text-center">
           <div className="text-sm text-muted-foreground">Amount</div>
@@ -50,7 +51,10 @@ export function TestCheckout({
               role="radio"
               aria-checked={method === m.id}
               onClick={() => setMethod(m.id)}
-              className={cn('flex cursor-pointer items-center gap-3 rounded-md border p-3 text-left [&_svg]:size-5', method === m.id && 'border-primary bg-primary-soft')}
+              className={cn(
+                'flex cursor-pointer items-center gap-3 rounded-md border p-3 text-left [&_svg]:size-5',
+                method === m.id && 'border-primary bg-primary-soft',
+              )}
             >
               {m.icon}
               <span>

@@ -36,10 +36,20 @@ export function PatientsPage() {
   const columns = useMemo<PermColumn<Patient>[]>(
     () => [
       { header: 'Name', cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
-      { header: 'Age / sex', cell: ({ row }) => `${row.original.ageYears ?? '–'} · ${row.original.gender[0]!.toUpperCase()}` },
+      {
+        header: 'Age / sex',
+        cell: ({ row }) => `${row.original.ageYears ?? '–'} · ${row.original.gender[0]!.toUpperCase()}`,
+      },
       { header: 'Mobile', cell: ({ row }) => <MaskedPhone phone={row.original.phone} reveal={reveal} /> },
-      { header: 'Allergies', perm: 'patient.read', cell: ({ row }) => <AllergyBadges allergies={row.original.allergies} /> },
-      { header: 'Last visit', cell: ({ row }) => (row.original.lastVisitAt ? fmtDate(row.original.lastVisitAt) : '—') },
+      {
+        header: 'Allergies',
+        perm: 'patient.read',
+        cell: ({ row }) => <AllergyBadges allergies={row.original.allergies} />,
+      },
+      {
+        header: 'Last visit',
+        cell: ({ row }) => (row.original.lastVisitAt ? fmtDate(row.original.lastVisitAt) : '—'),
+      },
     ],
     [reveal],
   )
@@ -58,7 +68,14 @@ export function PatientsPage() {
       />
       <div className="relative max-w-md">
         <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-        <Input className="pl-8" placeholder="Search by name or mobile number" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" aria-label="Search patients" />
+        <Input
+          className="pl-8"
+          placeholder="Search by name or mobile number"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          autoComplete="off"
+          aria-label="Search patients"
+        />
       </div>
       {list.error ? (
         <ErrorState message={friendlyMessage(list.error)} onRetry={() => list.refetch()} />
@@ -75,7 +92,11 @@ export function PatientsPage() {
           onPageChange={setPage}
         />
       )}
-      <NewPatientDialog open={newOpen} onOpenChange={setNewOpen} onCreated={(p) => nav(`/clinic/patients/${p.id}`)} />
+      <NewPatientDialog
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        onCreated={(p) => nav(`/clinic/patients/${p.id}`)}
+      />
     </div>
   )
 }

@@ -36,9 +36,17 @@ function clinicBySlug(db: Db, slug: string) {
 function refundFor(db: Db, a: Appointment) {
   const c = db.clinics.find((x) => x.id === a.clinicId)!
   const hoursLeft = (new Date(a.start).getTime() - Date.now()) / 3600_000
-  const pct = hoursLeft >= c.settings.cancellationWindowHours ? c.settings.refundPercentOutsideWindow : c.settings.refundPercentInsideWindow
+  const pct =
+    hoursLeft >= c.settings.cancellationWindowHours
+      ? c.settings.refundPercentOutsideWindow
+      : c.settings.refundPercentInsideWindow
   const amount = a.paymentStatus === 'paid' ? Math.round((a.fee * pct) / 100) : 0
-  return { amount, percent: pct, windowHours: c.settings.cancellationWindowHours, hoursLeft: Math.max(0, Math.round(hoursLeft * 10) / 10) }
+  return {
+    amount,
+    percent: pct,
+    windowHours: c.settings.cancellationWindowHours,
+    hoursLeft: Math.max(0, Math.round(hoursLeft * 10) / 10),
+  }
 }
 
 function myAppointment(db: Db, phone: string, clinicId: string, id: string) {
@@ -51,7 +59,13 @@ function myAppointment(db: Db, phone: string, clinicId: string, id: string) {
 
 function sessionPayload(db: Db, phone: string, clinicId: string, token: string, activePatientId?: string) {
   const patients = patientsForPhone(db, clinicId, phone)
-  return { accessToken: token, phone, clinicId, patients, activePatientId: activePatientId ?? patients[0]?.id ?? '' }
+  return {
+    accessToken: token,
+    phone,
+    clinicId,
+    patients,
+    activePatientId: activePatientId ?? patients[0]?.id ?? '',
+  }
 }
 
 export const patientHandlers = [
@@ -60,10 +74,30 @@ export const patientHandlers = [
     tx((db) => {
       const c = clinicBySlug(db, String(params.slug))
       return HttpResponse.json({
-        clinic: { id: c.id, slug: c.slug, name: c.name, address: c.address, city: c.city, phone: c.phone, about: c.about, logoFileId: c.logoFileId, letterheadNote: c.letterheadNote },
+        clinic: {
+          id: c.id,
+          slug: c.slug,
+          name: c.name,
+          address: c.address,
+          city: c.city,
+          phone: c.phone,
+          about: c.about,
+          logoFileId: c.logoFileId,
+          letterheadNote: c.letterheadNote,
+        },
         doctors: db.doctors
           .filter((d) => d.clinicId === c.id && d.active)
-          .map(({ id, name, specialty, qualification, feeClinic, feeVideo, bio, color, slotMinutes }) => ({ id, name, specialty, qualification, feeClinic, feeVideo, bio, color, slotMinutes })),
+          .map(({ id, name, specialty, qualification, feeClinic, feeVideo, bio, color, slotMinutes }) => ({
+            id,
+            name,
+            specialty,
+            qualification,
+            feeClinic,
+            feeVideo,
+            bio,
+            color,
+            slotMinutes,
+          })),
       })
     }),
   ),
@@ -73,23 +107,45 @@ export const patientHandlers = [
       const c = clinicBySlug(db, String(params.slug))
       const url = new URL(request.url)
       const doctorId = url.searchParams.get('doctorId')!
-      if (!db.doctors.some((d) => d.id === doctorId && d.clinicId === c.id)) fail(404, 'NOT_FOUND', 'Doctor not found')
+      if (!db.doctors.some((d) => d.id === doctorId && d.clinicId === c.id))
+        fail(404, 'NOT_FOUND', 'Doctor not found')
       return HttpResponse.json(
-        slotsFor(db, doctorId, url.searchParams.get('day') ?? clinicDay(), (url.searchParams.get('type') as 'clinic' | 'video') ?? 'clinic', url.searchParams.get('holdId') ?? undefined),
+        slotsFor(
+          db,
+          doctorId,
+          url.searchParams.get('day') ?? clinicDay(),
+          (url.searchParams.get('type') as 'clinic' | 'video') ?? 'clinic',
+          url.searchParams.get('holdId') ?? undefined,
+        ),
       )
     }),
   ),
 
   http.post(`${API}/public/clinics/:slug/holds`, async ({ request, params }) => {
     await latency()
-    const body = (await request.json()) as { doctorId: string; start: string; type: 'clinic' | 'video'; previousHoldId?: string }
+    const body = (await request.json()) as {
+      doctorId: string
+      start: string
+      type: 'clinic' | 'video'
+      previousHoldId?: string
+    }
     return tx((db) => {
       const c = clinicBySlug(db, String(params.slug))
       if (body.previousHoldId) db.holds = db.holds.filter((h) => h.id !== body.previousHoldId)
       db.holds = db.holds.filter((h) => h.expiresAt > Date.now())
-      const slot = slotsFor(db, body.doctorId, clinicDay(body.start), body.type).find((s) => s.start === body.start)
+      const slot = slotsFor(db, body.doctorId, clinicDay(body.start), body.type).find(
+        (s) => s.start === body.start,
+      )
       if (!slot?.available) fail(409, 'SLOT_TAKEN', 'Slot taken')
-      const hold = { id: newId('hold'), clinicId: c.id, doctorId: body.doctorId, start: slot.start, end: slot.end, type: body.type, expiresAt: Date.now() + HOLD_MS }
+      const hold = {
+        id: newId('hold'),
+        clinicId: c.id,
+        doctorId: body.doctorId,
+        start: slot.start,
+        end: slot.end,
+        type: body.type,
+        expiresAt: Date.now() + HOLD_MS,
+      }
       db.holds.push(hold)
       return HttpResponse.json({ holdId: hold.id, expiresAt: new Date(hold.expiresAt).toISOString() })
     })
@@ -99,20 +155,34 @@ export const patientHandlers = [
   http.post(`${API}/patient/auth/otp`, async ({ request }) => {
     await latency()
     const { phone, clinicSlug } = (await request.json()) as { phone: string; clinicSlug: string }
-    if (!/^\+91[6-9]\d{9}$/.test(phone)) fail(400, 'VALIDATION', 'Enter a valid Indian mobile number', { phone: 'Enter a valid 10-digit mobile number' })
+    if (!/^\+91[6-9]\d{9}$/.test(phone))
+      fail(400, 'VALIDATION', 'Enter a valid Indian mobile number', {
+        phone: 'Enter a valid 10-digit mobile number',
+      })
     return tx((db) => {
       const c = clinicBySlug(db, clinicSlug)
       const code = otpCode()
       db.otps = db.otps.filter((o) => o.phone !== phone)
       db.otps.push({ phone, code, exp: Date.now() + 5 * 60_000, attempts: 0 })
-      notify(db, { clinicId: c.id, channel: 'whatsapp', recipient: phone, template: 'login_otp', text: `${code} is your ${c.name} verification code. It expires in 5 minutes. Do not share it.`, otp: code })
+      notify(db, {
+        clinicId: c.id,
+        channel: 'whatsapp',
+        recipient: phone,
+        template: 'login_otp',
+        text: `${code} is your ${c.name} verification code. It expires in 5 minutes. Do not share it.`,
+        otp: code,
+      })
       return new HttpResponse(null, { status: 204 })
     })
   }),
 
   http.post(`${API}/patient/auth/verify`, async ({ request }) => {
     await latency()
-    const { phone, clinicSlug, code } = (await request.json()) as { phone: string; clinicSlug: string; code: string }
+    const { phone, clinicSlug, code } = (await request.json()) as {
+      phone: string
+      clinicSlug: string
+      code: string
+    }
     return tx((db) => {
       const c = clinicBySlug(db, clinicSlug)
       const o = db.otps.find((x) => x.phone === phone)
@@ -149,7 +219,10 @@ export const patientHandlers = [
     tx((db) => {
       const { phone, clinicId } = requirePatient(request, db)
       const c = db.clinics.find((x) => x.id === clinicId)!
-      return HttpResponse.json({ patients: patientsForPhone(db, clinicId, phone), clinic: { name: c.name, slug: c.slug, phone: c.phone } })
+      return HttpResponse.json({
+        patients: patientsForPhone(db, clinicId, phone),
+        clinic: { name: c.name, slug: c.slug, phone: c.phone },
+      })
     }),
   ),
 
@@ -176,8 +249,11 @@ export const patientHandlers = [
       const { phone, clinicId } = requirePatient(request, db)
       const hold = db.holds.find((h) => h.id === body.holdId && h.clinicId === clinicId)
       if (!hold || hold.expiresAt < Date.now()) fail(410, 'HOLD_EXPIRED', 'Hold expired')
-      if (hold.type === 'video' && !body.consent) fail(400, 'VALIDATION', 'Consent is required for video consultations')
-      let patient = body.patientId ? db.patients.find((p) => p.id === body.patientId && p.phone === phone && p.clinicId === clinicId) : undefined
+      if (hold.type === 'video' && !body.consent)
+        fail(400, 'VALIDATION', 'Consent is required for video consultations')
+      let patient = body.patientId
+        ? db.patients.find((p) => p.id === body.patientId && p.phone === phone && p.clinicId === clinicId)
+        : undefined
       if (!patient && body.newPatient) patient = createPatient(db, clinicId, { ...body.newPatient, phone })
       if (!patient) fail(400, 'VALIDATION', 'Patient details required')
       const doc = db.doctors.find((d) => d.id === hold.doctorId)!
@@ -200,18 +276,30 @@ export const patientHandlers = [
       // The slot stays reserved by the pending appointment; the hold is consumed.
       db.appointments.push({ ...appt, status: 'cancelled' }) // invisible until paid
       db.holds = db.holds.filter((h) => h.id !== hold.id)
-      const order = { id: `order_TEST${Math.random().toString(36).slice(2, 10)}`, appointmentId: appt.id, amount: appt.fee, status: 'created' as const }
+      const order = {
+        id: `order_TEST${Math.random().toString(36).slice(2, 10)}`,
+        appointmentId: appt.id,
+        amount: appt.fee,
+        status: 'created' as const,
+      }
       db.orders.push(order)
       // Keep the slot reserved for the payment window by re-adding a hold tied to the order.
       db.holds.push({ ...hold, id: `hold_${order.id}`, expiresAt: Date.now() + HOLD_MS })
-      return HttpResponse.json({ appointment: withRefs(db, appt.id), order: { orderId: order.id, amount: order.amount, currency: 'INR' } })
+      return HttpResponse.json({
+        appointment: withRefs(db, appt.id),
+        order: { orderId: order.id, amount: order.amount, currency: 'INR' },
+      })
     })
   }),
 
   /** Simulated Razorpay test-mode outcome; a real backend verifies the payment signature instead. */
   http.post(`${API}/patient/bookings/:appointmentId/pay`, async ({ request, params }) => {
     await latency()
-    const body = (await request.json()) as { orderId: string; outcome: 'success' | 'failure'; method: 'upi' | 'card' | 'netbanking' }
+    const body = (await request.json()) as {
+      orderId: string
+      outcome: 'success' | 'failure'
+      method: 'upi' | 'card' | 'netbanking'
+    }
     return tx((db) => {
       const { phone, clinicId } = requirePatient(request, db)
       const order = db.orders.find((o) => o.id === body.orderId && o.appointmentId === params.appointmentId)
@@ -221,13 +309,27 @@ export const patientHandlers = [
         order.status = 'failed'
         fail(402, 'PAYMENT_FAILED', 'Payment failed. No money was taken. You can try again.')
       }
-      const otherBooking = db.appointments.find((x) => x.id !== a.id && x.doctorId === a.doctorId && x.start === a.start && x.status !== 'cancelled')
+      const otherBooking = db.appointments.find(
+        (x) => x.id !== a.id && x.doctorId === a.doctorId && x.start === a.start && x.status !== 'cancelled',
+      )
       if (otherBooking) fail(409, 'SLOT_TAKEN', 'Slot taken')
       order.status = 'paid'
       a.status = 'booked'
       a.paymentStatus = 'paid'
       db.holds = db.holds.filter((h) => h.id !== `hold_${order.id}`)
-      db.payments.push({ id: newId('pay'), clinicId, appointmentId: a.id, patientId: a.patientId, amount: order.amount, method: body.method, status: 'captured', refundStatus: 'none', refundedAmount: 0, gatewayRef: `pay_TEST${Math.random().toString(36).slice(2, 10)}`, createdAt: new Date().toISOString() })
+      db.payments.push({
+        id: newId('pay'),
+        clinicId,
+        appointmentId: a.id,
+        patientId: a.patientId,
+        amount: order.amount,
+        method: body.method,
+        status: 'captured',
+        refundStatus: 'none',
+        refundedAmount: 0,
+        gatewayRef: `pay_TEST${Math.random().toString(36).slice(2, 10)}`,
+        createdAt: new Date().toISOString(),
+      })
       const doc = db.doctors.find((d) => d.id === a.doctorId)!
       const clinic = db.clinics.find((c) => c.id === clinicId)!
       const p = db.patients.find((x) => x.id === a.patientId)!
@@ -253,7 +355,10 @@ export const patientHandlers = [
         db.appointments
           .filter((a) => ids.has(a.patientId) && a.clinicId === clinicId && !pending.has(a.id))
           .sort((a, b) => b.start.localeCompare(a.start))
-          .map((a) => ({ ...withRefs(db, a.id), joinOpensAt: new Date(new Date(a.start).getTime() - JOIN_EARLY_MS).toISOString() })),
+          .map((a) => ({
+            ...withRefs(db, a.id),
+            joinOpensAt: new Date(new Date(a.start).getTime() - JOIN_EARLY_MS).toISOString(),
+          })),
       )
     }),
   ),
@@ -262,7 +367,11 @@ export const patientHandlers = [
     tx((db) => {
       const { phone, clinicId } = requirePatient(request, db)
       const a = myAppointment(db, phone, clinicId, String(params.id))
-      return HttpResponse.json({ ...withRefs(db, a.id), refund: refundFor(db, a), slug: db.clinics.find((c) => c.id === clinicId)!.slug })
+      return HttpResponse.json({
+        ...withRefs(db, a.id),
+        refund: refundFor(db, a),
+        slug: db.clinics.find((c) => c.id === clinicId)!.slug,
+      })
     }),
   ),
 
@@ -282,7 +391,13 @@ export const patientHandlers = [
         }
         a.paymentStatus = refund.amount >= a.fee ? 'refunded' : 'partially_refunded'
       }
-      notify(db, { clinicId, channel: 'whatsapp', recipient: phone, template: 'booking_cancelled', text: `Your appointment on ${fmtDateTime(a.start)} is cancelled. Refund: ${formatMoney(refund.amount)} (5–7 working days).` })
+      notify(db, {
+        clinicId,
+        channel: 'whatsapp',
+        recipient: phone,
+        template: 'booking_cancelled',
+        text: `Your appointment on ${fmtDateTime(a.start)} is cancelled. Refund: ${formatMoney(refund.amount)} (5–7 working days).`,
+      })
       changed(clinicId, a.id)
       return HttpResponse.json({ appointment: withRefs(db, a.id), refund })
     })
@@ -299,7 +414,13 @@ export const patientHandlers = [
       if (!slot?.available) fail(409, 'SLOT_TAKEN', 'Slot taken')
       a.start = slot.start
       a.end = slot.end
-      notify(db, { clinicId, channel: 'whatsapp', recipient: phone, template: 'booking_rescheduled', text: `Rescheduled to ${fmtDateTime(a.start)}.` })
+      notify(db, {
+        clinicId,
+        channel: 'whatsapp',
+        recipient: phone,
+        template: 'booking_rescheduled',
+        text: `Rescheduled to ${fmtDateTime(a.start)}.`,
+      })
       changed(clinicId, a.id)
       return HttpResponse.json(withRefs(db, a.id))
     })
@@ -309,7 +430,14 @@ export const patientHandlers = [
     tx((db) => {
       requirePatient(request, db)
       const url = new URL(request.url)
-      return HttpResponse.json(slotsFor(db, url.searchParams.get('doctorId')!, url.searchParams.get('day')!, (url.searchParams.get('type') as 'clinic' | 'video') ?? 'clinic'))
+      return HttpResponse.json(
+        slotsFor(
+          db,
+          url.searchParams.get('doctorId')!,
+          url.searchParams.get('day')!,
+          (url.searchParams.get('type') as 'clinic' | 'video') ?? 'clinic',
+        ),
+      )
     }),
   ),
 
@@ -336,7 +464,14 @@ export const patientHandlers = [
         db.visits
           .filter((v) => ids.has(v.patientId) && (!pid || v.patientId === pid) && v.status === 'finalised')
           .sort((a, b) => b.date.localeCompare(a.date))
-          .map((v) => ({ id: v.id, date: v.date, diagnosis: v.diagnosis, complaints: v.complaints, doctorName: db.doctors.find((d) => d.id === v.doctorId)?.name, followUpDate: v.followUpDate })),
+          .map((v) => ({
+            id: v.id,
+            date: v.date,
+            diagnosis: v.diagnosis,
+            complaints: v.complaints,
+            doctorName: db.doctors.find((d) => d.id === v.doctorId)?.name,
+            followUpDate: v.followUpDate,
+          })),
       )
     }),
   ),
@@ -346,17 +481,32 @@ export const patientHandlers = [
       const { phone, clinicId } = requirePatient(request, db)
       const pid = new URL(request.url).searchParams.get('patientId')
       const ids = new Set(patientsForPhone(db, clinicId, phone).map((p) => p.id))
-      return HttpResponse.json(db.attachments.filter((a) => ids.has(a.patientId) && (!pid || a.patientId === pid)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+      return HttpResponse.json(
+        db.attachments
+          .filter((a) => ids.has(a.patientId) && (!pid || a.patientId === pid))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      )
     }),
   ),
 
   http.post(`${API}/patient/attachments`, async ({ request }) => {
     await latency()
-    const body = (await request.json()) as Pick<Attachment, 'fileId' | 'name' | 'mime' | 'size' | 'kind' | 'patientId'>
+    const body = (await request.json()) as Pick<
+      Attachment,
+      'fileId' | 'name' | 'mime' | 'size' | 'kind' | 'patientId'
+    >
     return tx((db) => {
       const { phone, clinicId } = requirePatient(request, db)
-      if (!patientsForPhone(db, clinicId, phone).some((p) => p.id === body.patientId)) fail(403, 'FORBIDDEN', 'Not your record')
-      const att: Attachment = { id: newId('att'), clinicId, uploadedBy: 'patient', createdAt: new Date().toISOString(), visitId: null, ...body }
+      if (!patientsForPhone(db, clinicId, phone).some((p) => p.id === body.patientId))
+        fail(403, 'FORBIDDEN', 'Not your record')
+      const att: Attachment = {
+        id: newId('att'),
+        clinicId,
+        uploadedBy: 'patient',
+        createdAt: new Date().toISOString(),
+        visitId: null,
+        ...body,
+      }
       db.attachments.push(att)
       return HttpResponse.json(att)
     })
@@ -364,12 +514,21 @@ export const patientHandlers = [
 
   http.post(`${API}/patient/data-request`, async ({ request }) => {
     await latency()
-    const { type, patientId } = (await request.json()) as { type: 'export' | 'delete' | 'withdraw_consent'; patientId: string }
+    const { type, patientId } = (await request.json()) as {
+      type: 'export' | 'delete' | 'withdraw_consent'
+      patientId: string
+    }
     return tx((db) => {
       const { phone, clinicId } = requirePatient(request, db)
       const p = patientsForPhone(db, clinicId, phone).find((x) => x.id === patientId)
       if (!p) fail(403, 'FORBIDDEN', 'Not your record')
-      notify(db, { clinicId, channel: 'email', recipient: 'privacy@clinic (internal)', template: 'data_request', text: `Data request "${type}" received for patient ${p.id}. Respond within 30 days (DPDP Act).` })
+      notify(db, {
+        clinicId,
+        channel: 'email',
+        recipient: 'privacy@clinic (internal)',
+        template: 'data_request',
+        text: `Data request "${type}" received for patient ${p.id}. Respond within 30 days (DPDP Act).`,
+      })
       return HttpResponse.json({ ok: true, reference: newId('dr').toUpperCase() })
     })
   }),
@@ -392,7 +551,9 @@ export const patientHandlers = [
       return HttpResponse.json({
         appointment: withRefs(db, a.id),
         joinOpensAt,
-        canJoin: Date.now() >= new Date(joinOpensAt).getTime() && ['booked', 'checked_in', 'in_consultation'].includes(a.status),
+        canJoin:
+          Date.now() >= new Date(joinOpensAt).getTime() &&
+          ['booked', 'checked_in', 'in_consultation'].includes(a.status),
         consentGiven: !!a.consentAt,
         clinicName: db.clinics.find((c) => c.id === a.clinicId)?.name,
       })
@@ -426,9 +587,14 @@ export const patientHandlers = [
     const body = (await request.json()) as { rttMs: number; reconnects: number; ok: boolean }
     return tx((db) => {
       const a = db.appointments.find((x) => x.id === params.appointmentId)
-      if (a) db.callStats.push({ clinicId: a.clinicId, appointmentId: a.id, ...body, at: new Date().toISOString() })
+      if (a)
+        db.callStats.push({
+          clinicId: a.clinicId,
+          appointmentId: a.id,
+          ...body,
+          at: new Date().toISOString(),
+        })
       return new HttpResponse(null, { status: 204 })
     })
   }),
-
 ]

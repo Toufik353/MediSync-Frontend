@@ -11,7 +11,12 @@ export interface CallInfo {
 }
 
 export const useCallInfo = (id: string, auth: 'staff' | 'patient', enabled = true) =>
-  useQuery({ queryKey: ['call', id, auth], queryFn: () => api<CallInfo>(`/calls/${id}`, { auth }), enabled, retry: false })
+  useQuery({
+    queryKey: ['call', id, auth],
+    queryFn: () => api<CallInfo>(`/calls/${id}`, { auth }),
+    enabled,
+    retry: false,
+  })
 
 export const callApi = {
   consent: (id: string) => api(`/calls/${id}/consent`, { method: 'POST', auth: 'patient' }),

@@ -31,7 +31,13 @@ interface PatientSessionState {
   clinicId: string | null
   patients: Patient[]
   activePatientId: string | null
-  setPatient: (s: { accessToken: string; phone: string; clinicId: string; patients: Patient[]; activePatientId: string }) => void
+  setPatient: (s: {
+    accessToken: string
+    phone: string
+    clinicId: string
+    patients: Patient[]
+    activePatientId: string
+  }) => void
   setActivePatient: (id: string) => void
   setPatientToken: (token: string) => void
   clearPatient: () => void
@@ -46,5 +52,6 @@ export const usePatientSession = create<PatientSessionState>((set) => ({
   setPatient: (s) => set(s),
   setActivePatient: (activePatientId) => set({ activePatientId }),
   setPatientToken: (accessToken) => set({ accessToken }),
-  clearPatient: () => set({ accessToken: null, phone: null, clinicId: null, patients: [], activePatientId: null }),
+  clearPatient: () =>
+    set({ accessToken: null, phone: null, clinicId: null, patients: [], activePatientId: null }),
 }))

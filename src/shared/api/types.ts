@@ -140,7 +140,8 @@ export interface Patient {
   lastVisitAt?: string | null
 }
 
-export type AppointmentStatus = 'booked' | 'checked_in' | 'in_consultation' | 'completed' | 'no_show' | 'cancelled'
+export type AppointmentStatus =
+  'booked' | 'checked_in' | 'in_consultation' | 'completed' | 'no_show' | 'cancelled'
 export type AppointmentType = 'clinic' | 'video'
 
 export interface Appointment {
@@ -307,7 +308,14 @@ export interface ReportsSummary {
   noShows: number
   revenue: number
   byDay: { day: string; clinic: number; video: number; revenue: number }[]
-  perDoctor: { doctorId: string; name: string; appointments: number; completed: number; noShows: number; revenue: number }[]
+  perDoctor: {
+    doctorId: string
+    name: string
+    appointments: number
+    completed: number
+    noShows: number
+    revenue: number
+  }[]
 }
 
 export interface PlatformClinic {

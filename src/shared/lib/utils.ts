@@ -9,9 +9,11 @@ export const CLINIC_TZ = 'Asia/Kolkata'
 
 /** Money is always paise (integer) in code and only formatted in the UI. */
 export function formatMoney(paise: number) {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
-    paise / 100,
-  )
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(paise / 100)
 }
 
 /** API times are UTC ISO strings; they are always rendered in the clinic timezone. */
@@ -20,7 +22,10 @@ export function fmtTime(iso: string) {
     new Date(iso),
   )
 }
-export function fmtDate(iso: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) {
+export function fmtDate(
+  iso: string,
+  opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
+) {
   return new Intl.DateTimeFormat('en-IN', { timeZone: CLINIC_TZ, ...opts }).format(new Date(iso))
 }
 export function fmtDateTime(iso: string) {
@@ -29,9 +34,12 @@ export function fmtDateTime(iso: string) {
 
 /** YYYY-MM-DD of an instant, in the clinic timezone. */
 export function clinicDay(d: Date | string = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-    new Date(d),
-  )
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CLINIC_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(d))
   return parts
 }
 

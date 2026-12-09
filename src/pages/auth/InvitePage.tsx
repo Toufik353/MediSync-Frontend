@@ -15,8 +15,15 @@ export function InvitePage() {
   const { token } = useParams()
   const nav = useNavigate()
   const setStaff = useStaffSession((s) => s.setStaff)
-  const invite = useQuery({ queryKey: ['invite', token], queryFn: () => authApi.invite(token!), retry: false })
-  const { register, handleSubmit, formState } = useForm<z.infer<typeof passwordSchema>>({ resolver: zodResolver(passwordSchema), mode: 'onBlur' })
+  const invite = useQuery({
+    queryKey: ['invite', token],
+    queryFn: () => authApi.invite(token!),
+    retry: false,
+  })
+  const { register, handleSubmit, formState } = useForm<z.infer<typeof passwordSchema>>({
+    resolver: zodResolver(passwordSchema),
+    mode: 'onBlur',
+  })
 
   if (invite.isLoading) return <Skeleton className="h-64" />
   if (invite.error) return <ErrorState message={friendlyMessage(invite.error)} />
@@ -27,7 +34,8 @@ export function InvitePage() {
       onSubmit={handleSubmit(async (f) => {
         try {
           const r = await authApi.acceptInvite(token!, f.password)
-          if (r.twoFactorSetupRequired) return nav('/auth/2fa/setup', { state: { challengeId: r.challengeId } })
+          if (r.twoFactorSetupRequired)
+            return nav('/auth/2fa/setup', { state: { challengeId: r.challengeId } })
           setStaff(r.accessToken!, r.user!)
           nav(homeFor(r.user!), { replace: true })
         } catch (e) {
@@ -41,7 +49,12 @@ export function InvitePage() {
           Hi {inv.name}, you’ve been invited as <b>{inv.role}</b>. Set a password for {inv.email}.
         </p>
       </div>
-      <Field label="Password" htmlFor="pw" error={formState.errors.password?.message} hint="10+ characters with an uppercase letter and a number">
+      <Field
+        label="Password"
+        htmlFor="pw"
+        error={formState.errors.password?.message}
+        hint="10+ characters with an uppercase letter and a number"
+      >
         <Input id="pw" type="password" autoComplete="new-password" {...register('password')} />
       </Field>
       <Field label="Confirm password" htmlFor="pw2" error={formState.errors.confirm?.message}>

@@ -6,18 +6,43 @@ import { usePatientSession, useStaffSession } from '@/shared/stores/session'
 import { purgeSensitiveCache } from '@/app/queryClient'
 
 export const authApi = {
-  login: (email: string, password: string) => api<LoginResult>('/auth/login', { method: 'POST', body: { email, password }, auth: 'none' }),
+  login: (email: string, password: string) =>
+    api<LoginResult>('/auth/login', { method: 'POST', body: { email, password }, auth: 'none' }),
   verify2fa: (challengeId: string, code: string) =>
-    api<{ accessToken: string; user: StaffUser }>('/auth/2fa/verify', { method: 'POST', body: { challengeId, code }, auth: 'none' }),
-  setupStart: (challengeId: string) => api<{ otpauthUri: string; secret: string }>('/auth/2fa/setup/start', { method: 'POST', body: { challengeId }, auth: 'none' }),
+    api<{ accessToken: string; user: StaffUser }>('/auth/2fa/verify', {
+      method: 'POST',
+      body: { challengeId, code },
+      auth: 'none',
+    }),
+  setupStart: (challengeId: string) =>
+    api<{ otpauthUri: string; secret: string }>('/auth/2fa/setup/start', {
+      method: 'POST',
+      body: { challengeId },
+      auth: 'none',
+    }),
   setupVerify: (challengeId: string, code: string) =>
-    api<{ accessToken: string; user: StaffUser; backupCodes: string[] }>('/auth/2fa/setup/verify', { method: 'POST', body: { challengeId, code }, auth: 'none' }),
+    api<{ accessToken: string; user: StaffUser; backupCodes: string[] }>('/auth/2fa/setup/verify', {
+      method: 'POST',
+      body: { challengeId, code },
+      auth: 'none',
+    }),
   forgot: (email: string) => api('/auth/forgot', { method: 'POST', body: { email }, auth: 'none' }),
-  reset: (token: string, password: string) => api('/auth/reset', { method: 'POST', body: { token, password }, auth: 'none' }),
-  invite: (token: string) => api<{ name: string; email: string; role: string; clinicName: string }>(`/auth/invite/${token}`, { auth: 'none' }),
-  acceptInvite: (token: string, password: string) => api<LoginResult>(`/auth/invite/${token}/accept`, { method: 'POST', body: { password }, auth: 'none' }),
-  signup: (b: { clinicName: string; name: string; email: string; password: string; phone: string; city: string }) =>
-    api<LoginResult>('/auth/signup', { method: 'POST', body: b, auth: 'none' }),
+  reset: (token: string, password: string) =>
+    api('/auth/reset', { method: 'POST', body: { token, password }, auth: 'none' }),
+  invite: (token: string) =>
+    api<{ name: string; email: string; role: string; clinicName: string }>(`/auth/invite/${token}`, {
+      auth: 'none',
+    }),
+  acceptInvite: (token: string, password: string) =>
+    api<LoginResult>(`/auth/invite/${token}/accept`, { method: 'POST', body: { password }, auth: 'none' }),
+  signup: (b: {
+    clinicName: string
+    name: string
+    email: string
+    password: string
+    phone: string
+    city: string
+  }) => api<LoginResult>('/auth/signup', { method: 'POST', body: b, auth: 'none' }),
   unlock: (password: string) => api('/auth/unlock', { method: 'POST', body: { password } }),
 }
 

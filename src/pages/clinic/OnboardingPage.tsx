@@ -8,7 +8,14 @@ import { toast } from 'sonner'
 import { Check, Copy, Download, ExternalLink, PartyPopper } from 'lucide-react'
 import { api, toastError } from '@/shared/api/client'
 import type { StaffUser } from '@/shared/api/types'
-import { useClinic, useDoctors, useInviteStaff, useSaveDoctor, useUpdateClinic, useStaff } from '@/shared/api/queries'
+import {
+  useClinic,
+  useDoctors,
+  useInviteStaff,
+  useSaveDoctor,
+  useUpdateClinic,
+  useStaff,
+} from '@/shared/api/queries'
 import { cn } from '@/shared/lib/utils'
 import { Badge, Button, Card, CardContent, Field, Input, Textarea } from '@/shared/ui/primitives'
 import { FileDropzone, uploadFile } from '@/shared/ui/files'
@@ -19,7 +26,14 @@ import { usePageTitle } from '@/features/auth/session'
 import { useStaffSession } from '@/shared/stores/session'
 import { useQueryClient } from '@tanstack/react-query'
 
-const STEPS = ['Clinic details', 'Logo & letterhead', 'Doctors', 'Schedules', 'Invite reception', 'Booking link']
+const STEPS = [
+  'Clinic details',
+  'Logo & letterhead',
+  'Doctors',
+  'Schedules',
+  'Invite reception',
+  'Booking link',
+]
 
 /** FE-006: clinic goes live in under 15 minutes. Progress is saved on the server so it can be resumed. */
 export function OnboardingPage() {
@@ -41,7 +55,9 @@ export function OnboardingPage() {
     <div className="mx-auto grid max-w-4xl gap-5">
       <div>
         <h1 className="text-xl font-semibold">Set up {clinic.data.name}</h1>
-        <p className="text-sm text-muted-foreground">Six short steps. You can leave and come back; your progress is saved.</p>
+        <p className="text-sm text-muted-foreground">
+          Six short steps. You can leave and come back; your progress is saved.
+        </p>
       </div>
       <ol className="grid grid-cols-3 gap-2 md:grid-cols-6" aria-label="Setup progress">
         {STEPS.map((s, i) => (
@@ -56,7 +72,12 @@ export function OnboardingPage() {
                 i === step && 'border-primary bg-primary-soft text-primary',
               )}
             >
-              <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold', i < clinic.data!.onboardingStep ? 'bg-success text-white' : 'bg-muted')}>
+              <span
+                className={cn(
+                  'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold',
+                  i < clinic.data!.onboardingStep ? 'bg-success text-white' : 'bg-muted',
+                )}
+              >
                 {i < clinic.data!.onboardingStep ? <Check className="size-3" /> : i + 1}
               </span>
               {s}
@@ -93,11 +114,21 @@ function DetailsStep({ onNext }: { onNext: () => void }) {
   const { register, handleSubmit, formState } = useForm<z.infer<typeof detailsSchema>>({
     resolver: zodResolver(detailsSchema),
     mode: 'onBlur',
-    defaultValues: { name: clinic.name, phone: clinic.phone, email: clinic.email, address: clinic.address, city: clinic.city, about: clinic.about ?? '' },
+    defaultValues: {
+      name: clinic.name,
+      phone: clinic.phone,
+      email: clinic.email,
+      address: clinic.address,
+      city: clinic.city,
+      about: clinic.about ?? '',
+    },
   })
   const e = formState.errors
   return (
-    <form className="grid gap-3" onSubmit={handleSubmit((v) => update.mutateAsync(v).then(onNext).catch(toastError))}>
+    <form
+      className="grid gap-3"
+      onSubmit={handleSubmit((v) => update.mutateAsync(v).then(onNext).catch(toastError))}
+    >
       <h2 className="font-semibold">Clinic details</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Clinic name" htmlFor="c-name" error={e.name?.message}>
@@ -131,7 +162,9 @@ function DetailsStep({ onNext }: { onNext: () => void }) {
 function BrandStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
   const clinic = useClinic().data!
   const update = useUpdateClinic()
-  const [preview, setPreview] = useState<string | null>(clinic.logoFileId ? `/api/public/files/${clinic.logoFileId}` : null)
+  const [preview, setPreview] = useState<string | null>(
+    clinic.logoFileId ? `/api/public/files/${clinic.logoFileId}` : null,
+  )
   const [note, setNote] = useState(clinic.letterheadNote ?? '')
   const [busy, setBusy] = useState(false)
   return (
@@ -158,14 +191,27 @@ function BrandStep({ onNext, onBack }: { onNext: () => void; onBack: () => void 
             }}
           />
           <Field label="Letterhead line (timings, other info)" htmlFor="lh">
-            <Input id="lh" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Mon–Sat 9 AM–1 PM, 5–9 PM" />
+            <Input
+              id="lh"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Mon–Sat 9 AM–1 PM, 5–9 PM"
+            />
           </Field>
         </div>
         <div>
-          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Prescription header preview</div>
+          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Prescription header preview
+          </div>
           <div className="rounded-md border bg-white p-4">
             <div className="flex items-center gap-3 border-b-2 border-primary pb-3">
-              {preview ? <img src={preview} alt="Clinic logo" className="size-12 object-contain" /> : <div className="flex size-12 items-center justify-center rounded bg-muted text-xs text-muted-foreground">Logo</div>}
+              {preview ? (
+                <img src={preview} alt="Clinic logo" className="size-12 object-contain" />
+              ) : (
+                <div className="flex size-12 items-center justify-center rounded bg-muted text-xs text-muted-foreground">
+                  Logo
+                </div>
+              )}
               <div>
                 <div className="font-semibold text-primary">{clinic.name}</div>
                 <div className="text-xs text-muted-foreground">
@@ -181,7 +227,10 @@ function BrandStep({ onNext, onBack }: { onNext: () => void; onBack: () => void 
         <Button variant="ghost" onClick={onBack}>
           Back
         </Button>
-        <Button loading={update.isPending} onClick={() => update.mutateAsync({ letterheadNote: note }).then(onNext).catch(toastError)}>
+        <Button
+          loading={update.isPending}
+          onClick={() => update.mutateAsync({ letterheadNote: note }).then(onNext).catch(toastError)}
+        >
           Save and continue
         </Button>
       </div>
@@ -214,7 +263,9 @@ function DoctorsStep({ onNext, onBack }: { onNext: () => void; onBack: () => voi
         </div>
       )}
       <div className="rounded-lg border p-4">
-        <div className="mb-3 text-sm font-medium">{list.length ? 'Add another doctor' : 'Add your first doctor'}</div>
+        <div className="mb-3 text-sm font-medium">
+          {list.length ? 'Add another doctor' : 'Add your first doctor'}
+        </div>
         <DoctorForm
           allowIsMe={!user?.doctorId}
           submitLabel="Add doctor"
@@ -256,11 +307,18 @@ function SchedulesStep({ onNext, onBack }: { onNext: () => void; onBack: () => v
     <div className="grid gap-4">
       <div>
         <h2 className="font-semibold">Weekly schedules</h2>
-        <p className="text-sm text-muted-foreground">We filled in a typical week. Adjust the hours, then save each doctor.</p>
+        <p className="text-sm text-muted-foreground">
+          We filled in a typical week. Adjust the hours, then save each doctor.
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         {doctors.map((d) => (
-          <Button key={d.id} variant={d.id === active ? 'default' : 'outline'} size="sm" onClick={() => setActive(d.id)}>
+          <Button
+            key={d.id}
+            variant={d.id === active ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setActive(d.id)}
+          >
             {d.name}
           </Button>
         ))}
@@ -286,7 +344,10 @@ function InviteStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
     <div className="grid gap-4">
       <div>
         <h2 className="font-semibold">Invite your receptionist</h2>
-        <p className="text-sm text-muted-foreground">They get an email to set a password. Receptionists see demographics and the queue, not clinical notes.</p>
+        <p className="text-sm text-muted-foreground">
+          They get an email to set a password. Receptionists see demographics and the queue, not clinical
+          notes.
+        </p>
       </div>
       {receptionists.map((r) => (
         <div key={r.id} className="flex items-center justify-between rounded-md border p-2.5 text-sm">
@@ -317,7 +378,13 @@ function InviteStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
           <Input id="r-name" value={name} onChange={(e) => setName(e.target.value)} required />
         </Field>
         <Field label="Email" htmlFor="r-email">
-          <Input id="r-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input
+            id="r-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
         </Field>
         <Button type="submit" loading={invite.isPending}>
           Send invite
@@ -350,10 +417,16 @@ function LinkStep({ onBack }: { onBack: () => void }) {
       </div>
       <div className="grid items-center gap-4 md:grid-cols-[1fr_auto]">
         <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">Share this link on WhatsApp, Google Business Profile and Instagram. Print the QR for your reception desk.</p>
+          <p className="text-sm text-muted-foreground">
+            Share this link on WhatsApp, Google Business Profile and Instagram. Print the QR for your
+            reception desk.
+          </p>
           <div className="flex gap-2">
             <Input readOnly value={url} aria-label="Booking link" />
-            <Button variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success('Link copied'))}>
+            <Button
+              variant="outline"
+              onClick={() => navigator.clipboard.writeText(url).then(() => toast.success('Link copied'))}
+            >
               <Copy /> Copy
             </Button>
           </div>
@@ -372,7 +445,9 @@ function LinkStep({ onBack }: { onBack: () => void }) {
             )}
           </div>
         </div>
-        {qr && <img src={qr} alt="QR code for the booking page" className="size-44 rounded border bg-white p-2" />}
+        {qr && (
+          <img src={qr} alt="QR code for the booking page" className="size-44 rounded border bg-white p-2" />
+        )}
       </div>
       <div className="flex justify-between">
         <Button variant="ghost" onClick={onBack}>

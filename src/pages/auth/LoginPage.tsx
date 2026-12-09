@@ -23,7 +23,10 @@ export function LoginPage() {
   const [params] = useSearchParams()
   const setStaff = useStaffSession((s) => s.setStaff)
   const [error, setError] = useState<string | null>(null)
-  const { register, handleSubmit, setValue, formState } = useForm<Form>({ resolver: zodResolver(schema), mode: 'onBlur' })
+  const { register, handleSubmit, setValue, formState } = useForm<Form>({
+    resolver: zodResolver(schema),
+    mode: 'onBlur',
+  })
   const next = params.get('next')?.startsWith('/') ? params.get('next')! : null
 
   const onSubmit = async (f: Form) => {
@@ -31,7 +34,8 @@ export function LoginPage() {
     try {
       const r = await authApi.login(f.email, f.password)
       if (r.twoFactorRequired) return nav('/auth/2fa', { state: { challengeId: r.challengeId, next } })
-      if (r.twoFactorSetupRequired) return nav('/auth/2fa/setup', { state: { challengeId: r.challengeId, next } })
+      if (r.twoFactorSetupRequired)
+        return nav('/auth/2fa/setup', { state: { challengeId: r.challengeId, next } })
       setStaff(r.accessToken!, r.user!)
       nav(next ?? homeFor(r.user!), { replace: true })
     } catch (e) {
@@ -45,10 +49,22 @@ export function LoginPage() {
       <p className="mt-1 text-sm text-muted-foreground">For doctors, reception and clinic admins.</p>
       <form onSubmit={handleSubmit(onSubmit)} className="mt-6 grid gap-4" noValidate>
         <Field label="Email" htmlFor="email" error={formState.errors.email?.message}>
-          <Input id="email" type="email" autoComplete="username" aria-invalid={!!formState.errors.email} {...register('email')} />
+          <Input
+            id="email"
+            type="email"
+            autoComplete="username"
+            aria-invalid={!!formState.errors.email}
+            {...register('email')}
+          />
         </Field>
         <Field label="Password" htmlFor="password" error={formState.errors.password?.message}>
-          <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!formState.errors.password} {...register('password')} />
+          <Input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            aria-invalid={!!formState.errors.password}
+            {...register('password')}
+          />
         </Field>
         {error && (
           <p role="alert" className="rounded-md bg-danger-soft p-2.5 text-sm text-danger">
@@ -65,7 +81,9 @@ export function LoginPage() {
 
       {env.VITE_USE_MOCKS && (
         <div className="mt-8 rounded-lg border border-dashed p-3">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Demo accounts (mock data)</p>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Demo accounts (mock data)
+          </p>
           <div className="grid grid-cols-2 gap-2">
             {DEMO_ACCOUNTS.map((a) => (
               <Button
@@ -80,12 +98,22 @@ export function LoginPage() {
                   void handleSubmit(onSubmit)()
                 }}
               >
-                {a.role === 'Doctor' ? <Stethoscope /> : a.role === 'Reception' ? <ClipboardList /> : a.role === 'Admin' ? <UserCog /> : <Shield />}
+                {a.role === 'Doctor' ? (
+                  <Stethoscope />
+                ) : a.role === 'Reception' ? (
+                  <ClipboardList />
+                ) : a.role === 'Admin' ? (
+                  <UserCog />
+                ) : (
+                  <Shield />
+                )}
                 {a.role}
               </Button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Two-factor code in demo mode: shown on the next screen.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Two-factor code in demo mode: shown on the next screen.
+          </p>
         </div>
       )}
     </div>

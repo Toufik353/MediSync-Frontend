@@ -1,11 +1,30 @@
 import { useState } from 'react'
 import { Download, CalendarCheck, CheckCircle2, UserX, IndianRupee } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { useDoctors, useReports } from '@/shared/api/queries'
 import { friendlyMessage } from '@/shared/api/client'
 import { useCan } from '@/shared/hooks/useCan'
 import { addDays, clinicDay, downloadText, fmtDate, formatMoney, toCsv } from '@/shared/lib/utils'
-import { Button, Card, CardContent, CardHeader, CardTitle, NativeSelect, Skeleton } from '@/shared/ui/primitives'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  NativeSelect,
+  Skeleton,
+} from '@/shared/ui/primitives'
 import { ErrorState, PageHeader, StatCard } from '@/shared/ui/domain'
 import { usePageTitle } from '@/features/auth/session'
 
@@ -26,7 +45,11 @@ export function ReportsPage() {
   const q = useReports(from, to, doctorId)
   if (!can('reports.read')) return <ErrorState message="You don't have access to reports." />
   const r = q.data
-  const byDay = (r?.byDay ?? []).map((d) => ({ ...d, label: fmtDate(d.day, { day: 'numeric', month: 'short' }), rupees: d.revenue / 100 }))
+  const byDay = (r?.byDay ?? []).map((d) => ({
+    ...d,
+    label: fmtDate(d.day, { day: 'numeric', month: 'short' }),
+    rupees: d.revenue / 100,
+  }))
   const showRate = r && r.appointments ? Math.round((r.noShows / r.appointments) * 100) : 0
 
   return (
@@ -35,14 +58,24 @@ export function ReportsPage() {
         title="Reports"
         actions={
           <div className="flex flex-wrap gap-2">
-            <NativeSelect className="w-40" value={days} onChange={(e) => setDays(Number(e.target.value) as 7 | 30 | 90)} aria-label="Date range">
+            <NativeSelect
+              className="w-40"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value) as 7 | 30 | 90)}
+              aria-label="Date range"
+            >
               {Object.entries(RANGES).map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
                 </option>
               ))}
             </NativeSelect>
-            <NativeSelect className="w-48" value={doctorId} onChange={(e) => setDoctorId(e.target.value)} aria-label="Doctor">
+            <NativeSelect
+              className="w-48"
+              value={doctorId}
+              onChange={(e) => setDoctorId(e.target.value)}
+              aria-label="Doctor"
+            >
               <option value="all">All doctors</option>
               {doctors.data?.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -57,7 +90,14 @@ export function ReportsPage() {
                 r &&
                 downloadText(
                   `report-${from}-to-${to}.csv`,
-                  toCsv(r.byDay.map((d) => ({ day: d.day, clinic_visits: d.clinic, video_visits: d.video, revenue_inr: d.revenue / 100 }))),
+                  toCsv(
+                    r.byDay.map((d) => ({
+                      day: d.day,
+                      clinic_visits: d.clinic,
+                      video_visits: d.video,
+                      revenue_inr: d.revenue / 100,
+                    })),
+                  ),
                   'text/csv',
                 )
               }
@@ -76,7 +116,13 @@ export function ReportsPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label="Appointments" value={r.appointments} icon={<CalendarCheck />} />
             <StatCard label="Completed" value={r.completed} icon={<CheckCircle2 />} tone="success" />
-            <StatCard label="No-shows" value={r.noShows} hint={`${showRate}% of appointments`} icon={<UserX />} tone="warning" />
+            <StatCard
+              label="No-shows"
+              value={r.noShows}
+              hint={`${showRate}% of appointments`}
+              icon={<UserX />}
+              tone="warning"
+            />
             <StatCard label="Revenue" value={formatMoney(r.revenue)} icon={<IndianRupee />} />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
@@ -91,9 +137,27 @@ export function ReportsPage() {
                     <XAxis dataKey="label" fontSize={11} tickLine={false} axisLine={false} minTickGap={16} />
                     <YAxis fontSize={11} allowDecimals={false} tickLine={false} axisLine={false} />
                     <Tooltip cursor={{ fill: 'var(--color-muted)' }} />
-                    <Legend iconType="square" formatter={(v) => <span className="text-foreground">{v}</span>} />
-                    <Bar dataKey="clinic" name="In clinic" stackId="a" fill={CLINIC} stroke="#fff" strokeWidth={1} />
-                    <Bar dataKey="video" name="Video" stackId="a" fill={VIDEO} radius={[4, 4, 0, 0]} stroke="#fff" strokeWidth={1} />
+                    <Legend
+                      iconType="square"
+                      formatter={(v) => <span className="text-foreground">{v}</span>}
+                    />
+                    <Bar
+                      dataKey="clinic"
+                      name="In clinic"
+                      stackId="a"
+                      fill={CLINIC}
+                      stroke="#fff"
+                      strokeWidth={1}
+                    />
+                    <Bar
+                      dataKey="video"
+                      name="Video"
+                      stackId="a"
+                      fill={VIDEO}
+                      radius={[4, 4, 0, 0]}
+                      stroke="#fff"
+                      strokeWidth={1}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -109,7 +173,15 @@ export function ReportsPage() {
                     <XAxis dataKey="label" fontSize={11} tickLine={false} axisLine={false} minTickGap={16} />
                     <YAxis fontSize={11} tickLine={false} axisLine={false} />
                     <Tooltip formatter={(v: number) => `₹${v.toLocaleString('en-IN')}`} />
-                    <Line type="linear" dataKey="rupees" name="Revenue" stroke={CLINIC} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                    <Line
+                      type="linear"
+                      dataKey="rupees"
+                      name="Revenue"
+                      stroke={CLINIC}
+                      strokeWidth={2}
+                      dot={false}
+                      activeDot={{ r: 4 }}
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </CardContent>

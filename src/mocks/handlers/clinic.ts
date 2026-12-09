@@ -2,7 +2,17 @@ import { http, HttpResponse } from 'msw'
 import { tx, loadDb } from '../db'
 import { defaultWeek, newId, type DbUser } from '../seed'
 import { putBlob, getBlob } from '../blobStore'
-import { API, changed, fail, latency, notify, publicUser, requireStaff, requireWritable, withRefs } from '../helpers'
+import {
+  API,
+  changed,
+  fail,
+  latency,
+  notify,
+  publicUser,
+  requireStaff,
+  requireWritable,
+  withRefs,
+} from '../helpers'
 import type { Clinic, Doctor, Leave, ScheduleBlock } from '@/shared/api/types'
 import { clinicDay } from '@/shared/lib/utils'
 
@@ -38,7 +48,11 @@ export const clinicHandlers = [
 
   http.post(`${API}/doctors`, async ({ request }) => {
     await latency()
-    const body = (await request.json()) as Partial<Doctor> & { email?: string; invite?: boolean; isMe?: boolean }
+    const body = (await request.json()) as Partial<Doctor> & {
+      email?: string
+      invite?: boolean
+      isMe?: boolean
+    }
     return tx((db) => {
       const { clinicId, user } = requireStaff(request, db, 'staff.manage')
       requireWritable(db, clinicId)
@@ -160,7 +174,13 @@ export const clinicHandlers = [
         )
         .map((a) => withRefs(db, a.id))
       if (body.preview) return HttpResponse.json({ leave: null, affected })
-      const leave: Leave = { id: newId('lv'), doctorId: d.id, from: body.from, to: body.to, reason: body.reason }
+      const leave: Leave = {
+        id: newId('lv'),
+        doctorId: d.id,
+        from: body.from,
+        to: body.to,
+        reason: body.reason,
+      }
       db.leaves.push(leave)
       return HttpResponse.json({ leave, affected })
     })
@@ -184,7 +204,11 @@ export const clinicHandlers = [
 
   http.post(`${API}/staff/invite`, async ({ request }) => {
     await latency()
-    const { name, email, role } = (await request.json()) as { name: string; email: string; role: 'receptionist' | 'admin' }
+    const { name, email, role } = (await request.json()) as {
+      name: string
+      email: string
+      role: 'receptionist' | 'admin'
+    }
     return tx((db) => {
       const { clinicId } = requireStaff(request, db, 'staff.manage')
       if (db.users.some((u) => u.email.toLowerCase() === email.toLowerCase()))
@@ -238,7 +262,14 @@ export const clinicHandlers = [
   // ---- Files: presign → PUT (XHR, progress) → confirm. Download URLs are short-lived. ----
   http.post(`${API}/files/presign`, async ({ request }) => {
     const { name, mime, size } = (await request.json()) as { name: string; mime: string; size: number }
-    const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic', 'image/webp', 'image/svg+xml']
+    const allowed = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/heic',
+      'image/webp',
+      'image/svg+xml',
+    ]
     if (!allowed.includes(mime)) fail(400, 'VALIDATION', 'Only PDF and images are allowed')
     if (size > 20 * 1024 * 1024) fail(400, 'VALIDATION', 'Files must be under 20 MB')
     const fileId = newId('file')
@@ -265,7 +296,8 @@ export const clinicHandlers = [
     // Clinic logos and doctor signatures are public assets on the booking page and the Rx.
     const db = loadDb()
     const ok =
-      db.clinics.some((c) => c.logoFileId === params.fileId) || db.doctors.some((d) => d.signatureFileId === params.fileId)
+      db.clinics.some((c) => c.logoFileId === params.fileId) ||
+      db.doctors.some((d) => d.signatureFileId === params.fileId)
     if (!ok) return new HttpResponse('Not found', { status: 404 })
     const blob = await getBlob(String(params.fileId))
     if (!blob) return new HttpResponse('Not found', { status: 404 })

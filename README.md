@@ -19,7 +19,11 @@ Open http://localhost:5173.
 
 No backend is needed. The mock API is built into the page, so every screen works with just `pnpm dev`, including after a hard reload or with DevTools open. If you ran an earlier copy, reload once and the old mock service worker removes itself.
 
-Other scripts: `pnpm build`, `pnpm preview`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
+Other scripts: `pnpm build`, `pnpm preview`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (unit tests).
+
+### End-to-end tests
+
+`pnpm e2e` runs the Playwright suite in `e2e/` against the dev server (it starts one if none is running). It uses your installed Google Chrome; set `PW_CHANNEL=` to use Playwright's own Chromium instead. It covers clinic onboarding, online booking with test payment, walk-in and queue, consultation with a PDF prescription, the patient portal, a two-tab video call with fake media, calendar reschedule, the admin-only inbox, and a responsive and accessibility check (axe) of 14 screens at 360, 768, 1280 and 1440 px. `pnpm e2e:ui` opens Playwright's test runner.
 
 ## Demo accounts
 
@@ -27,7 +31,7 @@ The sign-in page has one-click buttons for each demo account: Reception, Doctor,
 
 - **Two-factor codes.** In demo mode the authenticator code is shown on screen.
 - **First doctor sign-in.** The Doctor account has not set up two-factor yet, so its first sign-in walks through setup (QR code and backup codes).
-- **Patient one-time codes.** Patient codes arrive in the **Message inbox** at `/dev/inbox`, which shows every WhatsApp, SMS and email the app would send.
+- **Patient one-time codes.** Patient codes arrive in the **Message inbox** at `/dev/inbox`, which shows every WhatsApp, SMS and email the app would send. It shows one-time codes, so only an **Admin** can open it: sign in there with the Admin demo button. Keep it in its own tab, since each tab has its own sign-in.
 - **Demo patient.** Use mobile `98000 00001` (Meera Iyer). Her son Aarav shares the number, which shows the family switcher.
 - **Reset.** The Message inbox has a **Reset demo data** button. Today's appointments are rebuilt around the current time.
 
@@ -38,7 +42,7 @@ Each browser tab keeps its own sign-in. You can run reception, the doctor and a 
 1. **Sign up a clinic** (`/`). Click *Start free trial*, set up two-factor, then complete the six onboarding steps: details, letterhead, doctors, weekly hours, reception invite, and the booking link with its QR code.
 2. **Book as a patient** (`/c/sunrise`). Pick a doctor, a day and a slot (it is held for 10 minutes). Verify the mobile number with the one-time code from the inbox, add the patient's details and pay. Payment is a test-mode checkout, and no money moves.
 3. **Reception** (`/clinic/reception`, Reception account). The new booking appears in *Upcoming*. Use *Check in* to give a token, *Walk-in* for patients without a booking, and *TV display* for the waiting-room screen. *Calendar* has day, week and month views; click an empty slot to book.
-4. **Consultation** (Doctor account → *Start consultation*). Vitals calculate BMI automatically. Type a dose such as `1-0-1`, `BD` or `TDS`; `Alt+M` adds a medicine and `Ctrl+Enter` finishes. Finishing locks the notes and sends the prescription (see the inbox). You can print it or issue a revised version later.
+4. **Consultation** (Doctor account → *Start consultation*). Vitals calculate BMI automatically. Type a dose such as `1-0-1`, `BD` or `TDS`; `Alt+M` adds a medicine and `Ctrl+Enter` finishes. Finishing locks the notes and sends the prescription (see the inbox). The prescription is a real PDF (react-pdf) that you can download or print, in the clinic and in the patient portal. You can issue a revised version later.
 5. **Video consultation.**
    - **Doctor:** in the Doctor tab, open Meera's video appointment (*Start video*).
    - **Patient:** in another tab, sign in at `/me` as Meera and press *Join call*.

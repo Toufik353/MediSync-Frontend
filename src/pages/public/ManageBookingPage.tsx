@@ -13,7 +13,10 @@ import { ErrorState, SlotGrid, StatusPill, PageSkeleton } from '@/shared/ui/doma
 import { PatientOtpLogin } from '@/features/portal/PatientOtpLogin'
 import { usePageTitle, usePatientBootstrap } from '@/features/auth/session'
 
-type ManageView = AppointmentWithRefs & { refund: { amount: number; percent: number; windowHours: number; hoursLeft: number }; slug: string }
+type ManageView = AppointmentWithRefs & {
+  refund: { amount: number; percent: number; windowHours: number; hoursLeft: number }
+  slug: string
+}
 
 /** FE-013: link from WhatsApp → OTP → reschedule or cancel (refund shown before confirming). */
 export function ManageBookingPage() {
@@ -24,14 +27,26 @@ export function ManageBookingPage() {
   if (boot === 'loading') return <PageSkeleton />
   return (
     <div className="patient-ui min-h-screen bg-background p-3 pt-8">
-      {!token ? <PatientOtpLogin slug={slug} title="Manage your appointment" subtitle="Confirm your mobile number to continue." /> : <Manage id={appointmentId} />}
+      {!token ? (
+        <PatientOtpLogin
+          slug={slug}
+          title="Manage your appointment"
+          subtitle="Confirm your mobile number to continue."
+        />
+      ) : (
+        <Manage id={appointmentId} />
+      )}
     </div>
   )
 }
 
 function Manage({ id }: { id: string }) {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['portal', 'appointment', id], queryFn: () => api<ManageView>(`/patient/appointments/${id}`, { auth: 'patient' }), retry: false })
+  const q = useQuery({
+    queryKey: ['portal', 'appointment', id],
+    queryFn: () => api<ManageView>(`/patient/appointments/${id}`, { auth: 'patient' }),
+    retry: false,
+  })
   const [mode, setMode] = useState<'view' | 'reschedule'>('view')
   const [day, setDay] = useState(clinicDay())
   const [slot, setSlot] = useState<string | null>(null)
@@ -42,12 +57,21 @@ function Manage({ id }: { id: string }) {
   const a = q.data
   const slots = useQuery({
     queryKey: ['portal', 'slots', a?.doctorId, day, a?.type],
-    queryFn: () => api<Slot[]>('/patient/slots', { auth: 'patient', query: { doctorId: a!.doctorId, day, type: a!.type } }),
+    queryFn: () =>
+      api<Slot[]>('/patient/slots', {
+        auth: 'patient',
+        query: { doctorId: a!.doctorId, day, type: a!.type },
+      }),
     enabled: !!a && mode === 'reschedule',
   })
 
   if (q.isLoading) return <Skeleton className="mx-auto h-64 max-w-lg" />
-  if (q.error || !a) return <div className="mx-auto max-w-lg"><ErrorState message={friendlyMessage(q.error)} /></div>
+  if (q.error || !a)
+    return (
+      <div className="mx-auto max-w-lg">
+        <ErrorState message={friendlyMessage(q.error)} />
+      </div>
+    )
 
   if (result)
     return (
@@ -74,7 +98,11 @@ function Manage({ id }: { id: string }) {
         <StatusPill status={a.status} />
       </div>
 
-      {!changeable && <p className="rounded-md bg-muted p-3 text-sm">This appointment can no longer be changed online. Please call the clinic.</p>}
+      {!changeable && (
+        <p className="rounded-md bg-muted p-3 text-sm">
+          This appointment can no longer be changed online. Please call the clinic.
+        </p>
+      )}
 
       {changeable && mode === 'view' && (
         <div className="grid grid-cols-2 gap-2">
@@ -91,9 +119,18 @@ function Manage({ id }: { id: string }) {
         <div className="grid gap-3">
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1">
             {days.map((d) => (
-              <button key={d} onClick={() => (setDay(d), setSlot(null))} className={cn('flex min-w-16 cursor-pointer flex-col items-center rounded-lg border px-2 py-2', day === d && 'border-primary bg-primary text-white')}>
+              <button
+                key={d}
+                onClick={() => (setDay(d), setSlot(null))}
+                className={cn(
+                  'flex min-w-16 cursor-pointer flex-col items-center rounded-lg border px-2 py-2',
+                  day === d && 'border-primary bg-primary text-white',
+                )}
+              >
                 <span className="text-xs">{fmtDate(`${d}T12:00:00+05:30`, { weekday: 'short' })}</span>
-                <span className="text-lg font-semibold">{fmtDate(`${d}T12:00:00+05:30`, { day: 'numeric' })}</span>
+                <span className="text-lg font-semibold">
+                  {fmtDate(`${d}T12:00:00+05:30`, { day: 'numeric' })}
+                </span>
               </button>
             ))}
           </div>
@@ -109,7 +146,11 @@ function Manage({ id }: { id: string }) {
               onClick={async () => {
                 setBusy(true)
                 try {
-                  await api(`/patient/appointments/${a.id}/reschedule`, { method: 'POST', body: { start: slot }, auth: 'patient' })
+                  await api(`/patient/appointments/${a.id}/reschedule`, {
+                    method: 'POST',
+                    body: { start: slot },
+                    auth: 'patient',
+                  })
                   qc.invalidateQueries({ queryKey: ['portal'] })
                   setResult(`Moved to ${fmtDateTime(slot!)}. A confirmation was sent on WhatsApp.`)
                 } catch (e) {
@@ -140,10 +181,15 @@ function Manage({ id }: { id: string }) {
         onConfirm={async () => {
           setBusy(true)
           try {
-            const r = await api<{ refund: { amount: number } }>(`/patient/appointments/${a.id}/cancel`, { method: 'POST', auth: 'patient' })
+            const r = await api<{ refund: { amount: number } }>(`/patient/appointments/${a.id}/cancel`, {
+              method: 'POST',
+              auth: 'patient',
+            })
             qc.invalidateQueries({ queryKey: ['portal'] })
             setConfirmCancel(false)
-            setResult(`Cancelled. Refund of ${formatMoney(r.refund.amount)} reaches your account in 5–7 working days.`)
+            setResult(
+              `Cancelled. Refund of ${formatMoney(r.refund.amount)} reaches your account in 5–7 working days.`,
+            )
             toast.success('Appointment cancelled')
           } catch (e) {
             toastError(e)

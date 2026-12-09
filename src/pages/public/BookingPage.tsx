@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Building2, CalendarPlus, CheckCircle2, Clock, Inbox, MapPin, Phone, ShieldCheck, Video, UserPlus } from 'lucide-react'
+import {
+  ArrowLeft,
+  Building2,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  Inbox,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Video,
+  UserPlus,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError, friendlyMessage, toastError } from '@/shared/api/client'
 import type { AppointmentWithRefs, Gender } from '@/shared/api/types'
@@ -58,7 +70,12 @@ export function BookingPage() {
     setSlot(start)
     setNotice(null)
     try {
-      const h = await bookingApi.hold(slug, { doctorId: doctor!.id, start, type, previousHoldId: hold?.holdId })
+      const h = await bookingApi.hold(slug, {
+        doctorId: doctor!.id,
+        start,
+        type,
+        previousHoldId: hold?.holdId,
+      })
       setHold(h)
       setStep(session.accessToken && session.clinicId === info.data?.clinic.id ? 'details' : 'phone')
     } catch (e) {
@@ -74,7 +91,12 @@ export function BookingPage() {
         <Skeleton className="mt-3 h-64" />
       </div>
     )
-  if (info.error) return <div className="mx-auto max-w-lg p-4"><ErrorState message="We could not find this clinic. Check the link and try again." /></div>
+  if (info.error)
+    return (
+      <div className="mx-auto max-w-lg p-4">
+        <ErrorState message="We could not find this clinic. Check the link and try again." />
+      </div>
+    )
   const { clinic, doctors } = info.data!
   const fee = doctor ? (type === 'video' ? doctor.feeVideo : doctor.feeClinic) : 0
 
@@ -83,13 +105,19 @@ export function BookingPage() {
       <header className="bg-primary px-4 pb-6 pt-5 text-white">
         <div className="mx-auto flex max-w-lg items-center gap-3">
           {clinic.logoFileId ? (
-            <img src={`/api/public/files/${clinic.logoFileId}`} alt="" className="size-12 rounded-lg bg-white object-contain p-1" />
+            <img
+              src={`/api/public/files/${clinic.logoFileId}`}
+              alt=""
+              className="size-12 rounded-lg bg-white object-contain p-1"
+            />
           ) : (
-            <div className="flex size-12 items-center justify-center rounded-lg bg-white/15 text-lg font-semibold">{clinic.name[0]}</div>
+            <div className="flex size-12 items-center justify-center rounded-lg bg-white/15 text-lg font-semibold">
+              {clinic.name[0]}
+            </div>
           )}
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold">{clinic.name}</h1>
-            <p className="flex items-center gap-1 truncate text-sm text-white/80">
+            <p className="flex items-center gap-1 truncate text-sm text-white/90">
               <MapPin className="size-3.5 shrink-0" /> {clinic.address}, {clinic.city}
             </p>
           </div>
@@ -98,11 +126,18 @@ export function BookingPage() {
 
       <main className="mx-auto -mt-3 grid max-w-lg gap-3 px-3 pb-10">
         {hold && step !== 'done' && (
-          <div className="sticky top-2 z-10 flex items-center justify-between rounded-lg border bg-surface px-3 py-2 text-sm shadow-sm" role="status">
+          <div
+            className="sticky top-2 z-10 flex items-center justify-between rounded-lg border bg-surface px-3 py-2 text-sm shadow-sm"
+            role="status"
+          >
             <span className="flex items-center gap-1.5">
               <Clock className="size-4 text-primary" /> Slot held for you
             </span>
-            <Countdown until={hold.expiresAt} onExpire={() => backToSlots('Your 10-minute hold ran out. Please pick a time again.')} className="font-semibold" />
+            <Countdown
+              until={hold.expiresAt}
+              onExpire={() => backToSlots('Your 10-minute hold ran out. Please pick a time again.')}
+              className="font-semibold"
+            />
           </div>
         )}
 
@@ -156,12 +191,18 @@ export function BookingPage() {
                   role="radio"
                   aria-checked={type === t}
                   onClick={() => (setType(t), setSlot(null))}
-                  className={cn('flex cursor-pointer flex-col items-start rounded-lg border p-3 text-left', type === t && 'border-primary bg-primary-soft')}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-start rounded-lg border p-3 text-left',
+                    type === t && 'border-primary bg-primary-soft',
+                  )}
                 >
                   <span className="flex items-center gap-1.5 font-medium">
-                    {t === 'video' ? <Video className="size-4" /> : <Building2 className="size-4" />} {t === 'video' ? 'Video call' : 'At the clinic'}
+                    {t === 'video' ? <Video className="size-4" /> : <Building2 className="size-4" />}{' '}
+                    {t === 'video' ? 'Video call' : 'At the clinic'}
                   </span>
-                  <span className="text-sm text-muted-foreground">{formatMoney(t === 'video' ? doctor.feeVideo : doctor.feeClinic)}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {formatMoney(t === 'video' ? doctor.feeVideo : doctor.feeClinic)}
+                  </span>
                 </button>
               ))}
             </div>
@@ -172,10 +213,17 @@ export function BookingPage() {
                   role="radio"
                   aria-checked={day === d}
                   onClick={() => (setDay(d), setSlot(null))}
-                  className={cn('flex min-w-16 cursor-pointer flex-col items-center rounded-lg border px-2 py-2', day === d && 'border-primary bg-primary text-white')}
+                  className={cn(
+                    'flex min-w-16 cursor-pointer flex-col items-center rounded-lg border px-2 py-2',
+                    day === d && 'border-primary bg-primary text-white',
+                  )}
                 >
-                  <span className="text-xs">{d === clinicDay() ? 'Today' : fmtDate(`${d}T12:00:00+05:30`, { weekday: 'short' })}</span>
-                  <span className="text-lg font-semibold">{fmtDate(`${d}T12:00:00+05:30`, { day: 'numeric' })}</span>
+                  <span className="text-xs">
+                    {d === clinicDay() ? 'Today' : fmtDate(`${d}T12:00:00+05:30`, { weekday: 'short' })}
+                  </span>
+                  <span className="text-lg font-semibold">
+                    {fmtDate(`${d}T12:00:00+05:30`, { day: 'numeric' })}
+                  </span>
                   <span className="text-xs">{fmtDate(`${d}T12:00:00+05:30`, { month: 'short' })}</span>
                 </button>
               ))}
@@ -225,13 +273,28 @@ export function BookingPage() {
 
 function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button onClick={onClick} className="flex w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-primary">
+    <button
+      onClick={onClick}
+      className="flex w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-primary"
+    >
       <ArrowLeft className="size-4" /> {label}
     </button>
   )
 }
 
-function PhoneStep({ slug, step, onSent, onVerified, onBack }: { slug: string; step: 'phone' | 'otp'; onSent: () => void; onVerified: () => void; onBack: () => void }) {
+function PhoneStep({
+  slug,
+  step,
+  onSent,
+  onVerified,
+  onBack,
+}: {
+  slug: string
+  step: 'phone' | 'otp'
+  onSent: () => void
+  onVerified: () => void
+  onBack: () => void
+}) {
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -278,12 +341,29 @@ function PhoneStep({ slug, step, onSent, onVerified, onBack }: { slug: string; s
       {step === 'phone' ? (
         <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), void send())}>
           <h2 className="font-semibold">Your mobile number</h2>
-          <p className="text-sm text-muted-foreground">We’ll send a 6-digit code on WhatsApp to confirm it’s you.</p>
+          <p className="text-sm text-muted-foreground">
+            We’ll send a 6-digit code on WhatsApp to confirm it’s you.
+          </p>
           <div className="flex">
-            <span className="flex items-center rounded-l-md border border-r-0 bg-muted px-3 text-sm">+91</span>
-            <Input inputMode="numeric" autoComplete="tel-national" autoFocus className="h-11 rounded-l-none text-base" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ''))} aria-label="Mobile number" />
+            <span className="flex items-center rounded-l-md border border-r-0 bg-muted px-3 text-sm">
+              +91
+            </span>
+            <Input
+              inputMode="numeric"
+              autoComplete="tel-national"
+              autoFocus
+              className="h-11 rounded-l-none text-base"
+              placeholder="98765 43210"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ''))}
+              aria-label="Mobile number"
+            />
           </div>
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
           <Button size="lg" type="submit" loading={busy} disabled={phone.replace(/\D/g, '').length !== 10}>
             Send code
           </Button>
@@ -293,7 +373,11 @@ function PhoneStep({ slug, step, onSent, onVerified, onBack }: { slug: string; s
           <h2 className="font-semibold">Enter the code</h2>
           <p className="text-sm text-muted-foreground">Sent to {e164.replace('+91', '+91 ')} on WhatsApp.</p>
           <CodeInput value={code} onChange={setCode} autoFocus />
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
           <Button size="lg" type="submit" loading={busy} disabled={code.length !== 6}>
             Verify
           </Button>
@@ -301,8 +385,13 @@ function PhoneStep({ slug, step, onSent, onVerified, onBack }: { slug: string; s
             {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
           </Button>
           {env.VITE_USE_MOCKS && (
-            <a href="/dev/inbox" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-md bg-info-soft p-2 text-xs text-info">
-              <Inbox className="size-3.5" /> Demo: read the code in the Message Inbox
+            <a
+              href="/dev/inbox"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-center gap-1.5 rounded-md bg-info-soft p-2 text-xs text-info"
+            >
+              <Inbox className="size-3.5" /> Demo: read the code in the Message Inbox (sign in there as Admin)
             </a>
           )}
         </form>
@@ -334,7 +423,12 @@ function DetailsStep({
 }) {
   const patients = usePatientSession((s) => s.patients)
   const [who, setWho] = useState<string>(patients[0]?.id ?? 'new')
-  const [np, setNp] = useState<{ name: string; dob: string; gender: Gender; email: string }>({ name: '', dob: '', gender: 'female', email: '' })
+  const [np, setNp] = useState<{ name: string; dob: string; gender: Gender; email: string }>({
+    name: '',
+    dob: '',
+    gender: 'female',
+    email: '',
+  })
   const [reason, setReason] = useState('')
   const [consent, setConsent] = useState(false)
   const [order, setOrder] = useState<{ appointmentId: string; orderId: string; amount: number } | null>(null)
@@ -350,7 +444,10 @@ function DetailsStep({
         const r = await bookingApi.book({
           holdId,
           patientId: who === 'new' ? undefined : who,
-          newPatient: who === 'new' ? { name: np.name.trim(), dob: np.dob, gender: np.gender, email: np.email || undefined } : undefined,
+          newPatient:
+            who === 'new'
+              ? { name: np.name.trim(), dob: np.dob, gender: np.gender, email: np.email || undefined }
+              : undefined,
           consent: type === 'video' ? consent : undefined,
           reason: reason || undefined,
         })
@@ -358,7 +455,8 @@ function DetailsStep({
       }
       setPaying(true)
     } catch (e) {
-      if (e instanceof ApiError && (e.code === 'SLOT_TAKEN' || e.code === 'HOLD_EXPIRED')) onSlotTaken(friendlyMessage(e))
+      if (e instanceof ApiError && (e.code === 'SLOT_TAKEN' || e.code === 'HOLD_EXPIRED'))
+        onSlotTaken(friendlyMessage(e))
       else toastError(e)
     } finally {
       setBusy(false)
@@ -395,31 +493,75 @@ function DetailsStep({
       <div className="grid gap-2">
         <h2 className="font-semibold">Who is the appointment for?</h2>
         {patients.map((p) => (
-          <label key={p.id} className={cn('flex cursor-pointer items-center gap-3 rounded-lg border p-3', who === p.id && 'border-primary bg-primary-soft')}>
-            <input type="radio" name="who" className="accent-primary" checked={who === p.id} onChange={() => setWho(p.id)} />
+          <label
+            key={p.id}
+            className={cn(
+              'flex cursor-pointer items-center gap-3 rounded-lg border p-3',
+              who === p.id && 'border-primary bg-primary-soft',
+            )}
+          >
+            <input
+              type="radio"
+              name="who"
+              className="accent-primary"
+              checked={who === p.id}
+              onChange={() => setWho(p.id)}
+            />
             <span>
               <span className="block font-medium">{p.name}</span>
-              <span className="text-sm text-muted-foreground">{p.ageYears != null ? `${p.ageYears} years` : ''}</span>
+              <span className="text-sm text-muted-foreground">
+                {p.ageYears != null ? `${p.ageYears} years` : ''}
+              </span>
             </span>
           </label>
         ))}
-        <label className={cn('flex cursor-pointer items-center gap-3 rounded-lg border p-3', who === 'new' && 'border-primary bg-primary-soft')}>
-          <input type="radio" name="who" className="accent-primary" checked={who === 'new'} onChange={() => setWho('new')} />
-          <UserPlus className="size-4" /> {patients.length ? 'Someone else (family member)' : 'Enter patient details'}
+        <label
+          className={cn(
+            'flex cursor-pointer items-center gap-3 rounded-lg border p-3',
+            who === 'new' && 'border-primary bg-primary-soft',
+          )}
+        >
+          <input
+            type="radio"
+            name="who"
+            className="accent-primary"
+            checked={who === 'new'}
+            onChange={() => setWho('new')}
+          />
+          <UserPlus className="size-4" />{' '}
+          {patients.length ? 'Someone else (family member)' : 'Enter patient details'}
         </label>
       </div>
 
       {who === 'new' && (
         <div className="grid gap-3">
           <Field label="Patient’s full name" htmlFor="bk-name">
-            <Input id="bk-name" className="h-11" autoComplete="name" value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} />
+            <Input
+              id="bk-name"
+              className="h-11"
+              autoComplete="name"
+              value={np.name}
+              onChange={(e) => setNp({ ...np, name: e.target.value })}
+            />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date of birth" htmlFor="bk-dob">
-              <Input id="bk-dob" className="h-11" type="date" max={clinicDay()} value={np.dob} onChange={(e) => setNp({ ...np, dob: e.target.value })} />
+              <Input
+                id="bk-dob"
+                className="h-11"
+                type="date"
+                max={clinicDay()}
+                value={np.dob}
+                onChange={(e) => setNp({ ...np, dob: e.target.value })}
+              />
             </Field>
             <Field label="Gender" htmlFor="bk-g">
-              <NativeSelect id="bk-g" className="h-11" value={np.gender} onChange={(e) => setNp({ ...np, gender: e.target.value as Gender })}>
+              <NativeSelect
+                id="bk-g"
+                className="h-11"
+                value={np.gender}
+                onChange={(e) => setNp({ ...np, gender: e.target.value as Gender })}
+              >
                 <option value="female">Female</option>
                 <option value="male">Male</option>
                 <option value="other">Other</option>
@@ -427,19 +569,34 @@ function DetailsStep({
             </Field>
           </div>
           <Field label="Email (optional, for the prescription)" htmlFor="bk-email">
-            <Input id="bk-email" className="h-11" type="email" autoComplete="email" value={np.email} onChange={(e) => setNp({ ...np, email: e.target.value })} />
+            <Input
+              id="bk-email"
+              className="h-11"
+              type="email"
+              autoComplete="email"
+              value={np.email}
+              onChange={(e) => setNp({ ...np, email: e.target.value })}
+            />
           </Field>
         </div>
       )}
       <Field label="Reason for visit (optional)" htmlFor="bk-reason">
-        <Input id="bk-reason" className="h-11" autoComplete="off" placeholder="e.g. fever for 2 days" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Input
+          id="bk-reason"
+          className="h-11"
+          autoComplete="off"
+          placeholder="e.g. fever for 2 days"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
       </Field>
 
       {type === 'video' && (
         <label className="flex gap-3 rounded-lg border p-3 text-sm">
           <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
           <span>
-            I consent to a video consultation with {doctor.name} at {clinicName}, as per the Telemedicine Practice Guidelines 2020. I understand the doctor may ask me to visit in person if needed.
+            I consent to a video consultation with {doctor.name} at {clinicName}, as per the Telemedicine
+            Practice Guidelines 2020. I understand the doctor may ask me to visit in person if needed.
           </span>
         </label>
       )}
@@ -462,7 +619,13 @@ function DetailsStep({
   )
 }
 
-function Confirmation({ a, clinic }: { a: AppointmentWithRefs; clinic: { slug: string; name: string; address: string; city: string } }) {
+function Confirmation({
+  a,
+  clinic,
+}: {
+  a: AppointmentWithRefs
+  clinic: { slug: string; name: string; address: string; city: string }
+}) {
   const ics = icsFor(a, clinic.name, `${clinic.address}, ${clinic.city}`)
   return (
     <Card className="grid gap-4 p-5 text-center">
@@ -474,7 +637,11 @@ function Confirmation({ a, clinic }: { a: AppointmentWithRefs; clinic: { slug: s
       <div className="rounded-lg bg-muted p-3 text-left text-sm">
         <div className="font-medium">{a.doctor.name}</div>
         <div>{fmtDateTime(a.start)}</div>
-        <div className="text-muted-foreground">{a.type === 'video' ? 'Video call. Join from your patient portal up to 15 minutes before.' : `${clinic.address}, ${clinic.city}`}</div>
+        <div className="text-muted-foreground">
+          {a.type === 'video'
+            ? 'Video call. Join from your patient portal up to 15 minutes before.'
+            : `${clinic.address}, ${clinic.city}`}
+        </div>
         <div className="mt-1 text-muted-foreground">Paid {formatMoney(a.fee)}</div>
       </div>
       <div className="grid grid-cols-2 gap-2">

@@ -10,6 +10,7 @@ import { ConfirmDialog, Dialog, DialogContent } from '@/shared/ui/overlays'
 import { ErrorState, PageHeader, StatCard } from '@/shared/ui/domain'
 import { DataTable, type PermColumn } from '@/shared/ui/DataTable'
 import { usePageTitle } from '@/features/auth/session'
+import { DatePicker } from '@/shared/ui/DateTimePicker'
 
 /** FE-029: payments with refunds (confirm first) and printable receipts. */
 export function PaymentsPage() {
@@ -30,14 +31,21 @@ export function PaymentsPage() {
       { header: 'Date', cell: ({ row }) => fmtDateTime(row.original.createdAt) },
       { header: 'Patient', cell: ({ row }) => row.original.patientName },
       { header: 'Method', cell: ({ row }) => row.original.method.toUpperCase() },
-      { header: 'Amount', cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.amount)}</span> },
+      {
+        header: 'Amount',
+        cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.original.amount)}</span>,
+      },
       {
         header: 'Status',
         cell: ({ row: { original: p } }) =>
           p.refundStatus !== 'none' ? (
-            <Badge variant="outline">{p.refundStatus === 'full' ? 'Refunded' : `Refunded ${formatMoney(p.refundedAmount)}`}</Badge>
+            <Badge variant="outline">
+              {p.refundStatus === 'full' ? 'Refunded' : `Refunded ${formatMoney(p.refundedAmount)}`}
+            </Badge>
           ) : (
-            <Badge variant={p.status === 'captured' ? 'success' : 'outline'}>{p.status === 'captured' ? 'Paid' : p.status}</Badge>
+            <Badge variant={p.status === 'captured' ? 'success' : 'outline'}>
+              {p.status === 'captured' ? 'Paid' : p.status}
+            </Badge>
           ),
       },
       {
@@ -67,17 +75,27 @@ export function PaymentsPage() {
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="From">
-              <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+              <DatePicker value={from} max={to} aria-label="From" onChange={setFrom} />
             </Field>
             <Field label="To">
-              <Input type="date" value={to} min={from} max={clinicDay()} onChange={(e) => setTo(e.target.value)} />
+              <DatePicker value={to} min={from} max={clinicDay()} aria-label="To" onChange={setTo} />
             </Field>
             <Button
               variant="outline"
               onClick={() =>
                 downloadText(
                   `payments-${from}-to-${to}.csv`,
-                  toCsv(rows.map((p) => ({ date: p.createdAt, patient: p.patientName, method: p.method, amount: p.amount / 100, refunded: p.refundedAmount / 100, status: p.status, reference: p.gatewayRef ?? '' }))),
+                  toCsv(
+                    rows.map((p) => ({
+                      date: p.createdAt,
+                      patient: p.patientName,
+                      method: p.method,
+                      amount: p.amount / 100,
+                      refunded: p.refundedAmount / 100,
+                      status: p.status,
+                      reference: p.gatewayRef ?? '',
+                    })),
+                  ),
                   'text/csv',
                 )
               }
@@ -95,7 +113,12 @@ export function PaymentsPage() {
       {q.error ? (
         <ErrorState message={friendlyMessage(q.error)} onRetry={() => q.refetch()} />
       ) : (
-        <DataTable columns={columns} data={q.data} loading={q.isLoading} empty="No payments in this period." />
+        <DataTable
+          columns={columns}
+          data={q.data}
+          loading={q.isLoading}
+          empty="No payments in this period."
+        />
       )}
       <RefundDialog payment={refundFor} onClose={() => setRefundFor(null)} />
       <ReceiptDialog payment={receipt} onClose={() => setReceipt(null)} />
@@ -113,14 +136,32 @@ function RefundDialog({ payment, onClose }: { payment: PaymentRow | null; onClos
   const valid = paise > 0 && paise <= max
   return (
     <>
-      <Dialog open={!!payment && !confirm} onOpenChange={(o) => !o && (onClose(), setAmount(''), setReason(''))}>
-        <DialogContent title="Refund payment" description={payment ? `${payment.patientName} · paid ${formatMoney(payment.amount)}` : ''}>
+      <Dialog
+        open={!!payment && !confirm}
+        onOpenChange={(o) => !o && (onClose(), setAmount(''), setReason(''))}
+      >
+        <DialogContent
+          title="Refund payment"
+          description={payment ? `${payment.patientName} · paid ${formatMoney(payment.amount)}` : ''}
+        >
           <div className="grid gap-3">
-            <Field label={`Amount (up to ${formatMoney(max)})`} error={amount && !valid ? 'Enter an amount within the refundable balance' : undefined}>
-              <Input inputMode="decimal" placeholder={String(max / 100)} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
+            <Field
+              label={`Amount (up to ${formatMoney(max)})`}
+              error={amount && !valid ? 'Enter an amount within the refundable balance' : undefined}
+            >
+              <Input
+                inputMode="decimal"
+                placeholder={String(max / 100)}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+              />
             </Field>
             <Field label="Reason (shared with the patient)">
-              <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Doctor unavailable" />
+              <Input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. Doctor unavailable"
+              />
             </Field>
             <Button disabled={!valid} onClick={() => setConfirm(true)}>
               Continue

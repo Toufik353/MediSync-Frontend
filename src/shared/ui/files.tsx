@@ -6,7 +6,13 @@ import { cn } from '@/shared/lib/utils'
 import { Button, Progress } from './primitives'
 import { Dialog, DialogContent } from './overlays'
 
-const ACCEPT = { 'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'image/heic': ['.heic'], 'image/webp': ['.webp'] }
+const ACCEPT = {
+  'application/pdf': ['.pdf'],
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/heic': ['.heic'],
+  'image/webp': ['.webp'],
+}
 const MAX = 20 * 1024 * 1024
 
 export interface UploadedFile {
@@ -17,7 +23,11 @@ export interface UploadedFile {
 }
 
 /** presign → PUT with XHR (for progress) → caller confirms by linking the file id to a record. */
-export async function uploadFile(file: File, onProgress?: (pct: number) => void, auth: 'staff' | 'patient' = 'staff'): Promise<UploadedFile> {
+export async function uploadFile(
+  file: File,
+  onProgress?: (pct: number) => void,
+  auth: 'staff' | 'patient' = 'staff',
+): Promise<UploadedFile> {
   const { fileId, uploadUrl } = await api<{ fileId: string; uploadUrl: string }>('/files/presign', {
     method: 'POST',
     body: { name: file.name, mime: file.type, size: file.size },
@@ -58,7 +68,9 @@ export function FileDropzone({
     multiple,
     maxSize: MAX,
     onDrop: (ok, rejected) => {
-      setError(rejected.length ? 'Some files were skipped: only PDF or images under 20 MB are allowed.' : null)
+      setError(
+        rejected.length ? 'Some files were skipped: only PDF or images under 20 MB are allowed.' : null,
+      )
       if (ok.length) onFiles(ok)
     },
   })
@@ -79,8 +91,21 @@ export function FileDropzone({
       </div>
       {capture && (
         <>
-          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => e.target.files?.length && onFiles(Array.from(e.target.files))} />
-          <Button type="button" variant="outline" size="sm" onClick={() => cameraRef.current?.click()} className="md:hidden">
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => e.target.files?.length && onFiles(Array.from(e.target.files))}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => cameraRef.current?.click()}
+            className="md:hidden"
+          >
             <Camera /> Take a photo
           </Button>
         </>

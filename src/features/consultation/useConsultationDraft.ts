@@ -26,7 +26,13 @@ export function useConsultationDraft(data: ConsultationPayload | undefined) {
     if (loadedFor.current === key) return
     loadedFor.current = key
     const v = data.visit
-    setVisit({ vitals: v.vitals, complaints: v.complaints, examination: v.examination, diagnosis: v.diagnosis, notes: v.notes })
+    setVisit({
+      vitals: v.vitals,
+      complaints: v.complaints,
+      examination: v.examination,
+      diagnosis: v.diagnosis,
+      notes: v.notes,
+    })
     setItems(data.prescription?.items ?? [])
     setAdvice(data.prescription?.advice ?? '')
     setDirty(false)
@@ -45,7 +51,12 @@ export function useConsultationDraft(data: ConsultationPayload | undefined) {
         editableRx ? saveRx(rx!.id, { items: snapshot.items, advice: snapshot.advice }) : Promise.resolve(),
       ])
       // Only clear dirty if nothing changed while saving.
-      if (latest.current.visit === snapshot.visit && latest.current.items === snapshot.items && latest.current.advice === snapshot.advice) setDirty(false)
+      if (
+        latest.current.visit === snapshot.visit &&
+        latest.current.items === snapshot.items &&
+        latest.current.advice === snapshot.advice
+      )
+        setDirty(false)
       setSavedAt(new Date())
       setError(false)
       return true

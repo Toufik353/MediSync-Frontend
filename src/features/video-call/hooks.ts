@@ -55,7 +55,9 @@ export function testPatternStream(label: string): MediaStream {
   osc.connect(gain).connect(dest)
   osc.start()
   const stream = new MediaStream([...video.getVideoTracks(), ...dest.stream.getAudioTracks()])
-  stream.getTracks().forEach((tr) => tr.addEventListener('ended', () => (clearInterval(timer), void ctx.close())))
+  stream
+    .getTracks()
+    .forEach((tr) => tr.addEventListener('ended', () => (clearInterval(timer), void ctx.close())))
   return stream
 }
 
@@ -85,10 +87,23 @@ export function useLocalMedia(opts: { video?: boolean; audio?: boolean } = { vid
     try {
       streamRef.current?.getTracks().forEach((t) => t.stop())
       // Some embedded browsers never answer the permission request: give up after 12 s with a clear message.
-      const s = await withTimeout(navigator.mediaDevices.getUserMedia({
-        video: opts.video === false ? false : camId ? { deviceId: { exact: camId } } : { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: opts.audio === false ? false : micId ? { deviceId: { exact: micId }, echoCancellation: true, noiseSuppression: true } : { echoCancellation: true, noiseSuppression: true },
-      }), 12_000)
+      const s = await withTimeout(
+        navigator.mediaDevices.getUserMedia({
+          video:
+            opts.video === false
+              ? false
+              : camId
+                ? { deviceId: { exact: camId } }
+                : { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio:
+            opts.audio === false
+              ? false
+              : micId
+                ? { deviceId: { exact: micId }, echoCancellation: true, noiseSuppression: true }
+                : { echoCancellation: true, noiseSuppression: true },
+        }),
+        12_000,
+      )
       if (testMode.current) {
         s.getTracks().forEach((t) => t.stop()) // answered after the user switched to the test video
         return null
@@ -103,7 +118,17 @@ export function useLocalMedia(opts: { video?: boolean; audio?: boolean } = { vid
     } catch (e) {
       if (testMode.current) return null
       const name = (e as DOMException).name
-      setError(name === 'TimeoutError' ? 'no_answer' : name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'not_found' : name === 'NotReadableError' ? 'in_use' : 'unknown')
+      setError(
+        name === 'TimeoutError'
+          ? 'no_answer'
+          : name === 'NotAllowedError' || name === 'SecurityError'
+            ? 'denied'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+              ? 'not_found'
+              : name === 'NotReadableError'
+                ? 'in_use'
+                : 'unknown',
+      )
       return null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,7 +207,10 @@ export function useMicLevel(stream: MediaStream | null) {
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new DOMException('No answer to the camera request', 'TimeoutError')), ms)
+    const t = setTimeout(
+      () => reject(new DOMException('No answer to the camera request', 'TimeoutError')),
+      ms,
+    )
     p.then(
       (v) => (clearTimeout(t), resolve(v)),
       (e) => (clearTimeout(t), reject(e)),

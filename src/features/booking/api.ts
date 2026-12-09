@@ -14,7 +14,17 @@ export interface PublicDoctor {
 }
 
 export interface PublicClinic {
-  clinic: { id: string; slug: string; name: string; address: string; city: string; phone: string; about?: string; logoFileId?: string | null; letterheadNote?: string }
+  clinic: {
+    id: string
+    slug: string
+    name: string
+    address: string
+    city: string
+    phone: string
+    about?: string
+    logoFileId?: string | null
+    letterheadNote?: string
+  }
   doctors: PublicDoctor[]
 }
 
@@ -22,15 +32,43 @@ export const bookingApi = {
   clinic: (slug: string) => api<PublicClinic>(`/public/clinics/${slug}`, { auth: 'none' }),
   slots: (slug: string, doctorId: string, day: string, type: 'clinic' | 'video', holdId?: string) =>
     api<Slot[]>(`/public/clinics/${slug}/slots`, { auth: 'none', query: { doctorId, day, type, holdId } }),
-  hold: (slug: string, b: { doctorId: string; start: string; type: 'clinic' | 'video'; previousHoldId?: string }) =>
-    api<{ holdId: string; expiresAt: string }>(`/public/clinics/${slug}/holds`, { method: 'POST', body: b, auth: 'none' }),
-  sendOtp: (phone: string, clinicSlug: string) => api('/patient/auth/otp', { method: 'POST', body: { phone, clinicSlug }, auth: 'none' }),
+  hold: (
+    slug: string,
+    b: { doctorId: string; start: string; type: 'clinic' | 'video'; previousHoldId?: string },
+  ) =>
+    api<{ holdId: string; expiresAt: string }>(`/public/clinics/${slug}/holds`, {
+      method: 'POST',
+      body: b,
+      auth: 'none',
+    }),
+  sendOtp: (phone: string, clinicSlug: string) =>
+    api('/patient/auth/otp', { method: 'POST', body: { phone, clinicSlug }, auth: 'none' }),
   verifyOtp: (phone: string, clinicSlug: string, code: string) =>
-    api<PatientSession>('/patient/auth/verify', { method: 'POST', body: { phone, clinicSlug, code }, auth: 'none' }),
-  book: (b: { holdId: string; patientId?: string; newPatient?: { name: string; dob?: string; gender: Gender; email?: string }; consent?: boolean; reason?: string }) =>
-    api<{ appointment: AppointmentWithRefs; order: { orderId: string; amount: number; currency: string } }>('/patient/bookings', { method: 'POST', body: b, auth: 'patient' }),
-  pay: (appointmentId: string, b: { orderId: string; outcome: 'success' | 'failure'; method: 'upi' | 'card' | 'netbanking' }) =>
-    api<AppointmentWithRefs>(`/patient/bookings/${appointmentId}/pay`, { method: 'POST', body: b, auth: 'patient' }),
+    api<PatientSession>('/patient/auth/verify', {
+      method: 'POST',
+      body: { phone, clinicSlug, code },
+      auth: 'none',
+    }),
+  book: (b: {
+    holdId: string
+    patientId?: string
+    newPatient?: { name: string; dob?: string; gender: Gender; email?: string }
+    consent?: boolean
+    reason?: string
+  }) =>
+    api<{ appointment: AppointmentWithRefs; order: { orderId: string; amount: number; currency: string } }>(
+      '/patient/bookings',
+      { method: 'POST', body: b, auth: 'patient' },
+    ),
+  pay: (
+    appointmentId: string,
+    b: { orderId: string; outcome: 'success' | 'failure'; method: 'upi' | 'card' | 'netbanking' },
+  ) =>
+    api<AppointmentWithRefs>(`/patient/bookings/${appointmentId}/pay`, {
+      method: 'POST',
+      body: b,
+      auth: 'patient',
+    }),
 }
 
 /** Add-to-calendar: an .ics file plus a Google Calendar link. No patient name in the event text. */

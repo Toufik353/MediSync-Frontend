@@ -28,7 +28,12 @@ function PreCall() {
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   if (info.isLoading) return <PageSkeleton />
-  if (info.error || !info.data) return <div className="p-6"><ErrorState message={friendlyMessage(info.error)} /></div>
+  if (info.error || !info.data)
+    return (
+      <div className="p-6">
+        <ErrorState message={friendlyMessage(info.error)} />
+      </div>
+    )
   const a = info.data.appointment
   const needConsent = !info.data.consentGiven
 
@@ -69,11 +74,13 @@ function PreCall() {
             <div className="grid gap-2 text-sm">
               <b>Consent for teleconsultation</b>
               <p className="text-muted-foreground">
-                A video consultation has limits: the doctor cannot examine you physically and may ask you to visit the clinic. The call is not recorded. Notes and
-                any prescription are saved to your record, as in a clinic visit (Telemedicine Practice Guidelines, 2020).
+                A video consultation has limits: the doctor cannot examine you physically and may ask you to
+                visit the clinic. The call is not recorded. Notes and any prescription are saved to your
+                record, as in a clinic visit (Telemedicine Practice Guidelines, 2020).
               </p>
               <Label className="flex items-center gap-2 font-medium">
-                <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I understand and agree to a video consultation
+                <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I understand and
+                agree to a video consultation
               </Label>
               {!consent && <p className="text-xs text-muted-foreground">Tick the box to continue.</p>}
             </div>

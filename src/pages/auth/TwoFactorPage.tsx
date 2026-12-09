@@ -44,7 +44,9 @@ export function TwoFactorPage() {
       <div>
         <h1 className="text-2xl font-semibold">Two-factor verification</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {useBackup ? 'Enter one of your backup codes.' : 'Enter the 6-digit code from your authenticator app.'}
+          {useBackup
+            ? 'Enter one of your backup codes.'
+            : 'Enter the 6-digit code from your authenticator app.'}
         </p>
       </div>
       {useBackup ? (
@@ -64,13 +66,26 @@ export function TwoFactorPage() {
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" loading={busy} disabled={useBackup ? code.length < 6 : code.length !== 6}>
+      <Button
+        type="submit"
+        size="lg"
+        loading={busy}
+        disabled={useBackup ? code.length < 6 : code.length !== 6}
+      >
         Verify
       </Button>
-      <button type="button" className="text-sm text-primary hover:underline" onClick={() => (setUseBackup(!useBackup), setCode(''))}>
+      <button
+        type="button"
+        className="text-sm text-primary hover:underline"
+        onClick={() => (setUseBackup(!useBackup), setCode(''))}
+      >
         {useBackup ? 'Use authenticator code' : 'Use a backup code instead'}
       </button>
-      {env.VITE_USE_MOCKS && <p className="rounded-md bg-info-soft p-2 text-center text-xs text-info">Demo mode: use code {DEMO_2FA_CODE}</p>}
+      {env.VITE_USE_MOCKS && (
+        <p className="rounded-md bg-info-soft p-2 text-center text-xs text-info">
+          Demo mode: use code {DEMO_2FA_CODE}
+        </p>
+      )}
       <Link to="/auth/login" className="text-center text-sm text-muted-foreground hover:underline">
         Back to sign in
       </Link>

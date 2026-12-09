@@ -18,9 +18,17 @@ import {
 import type { Appointment, Patient } from '@/shared/api/types'
 import { clinicDay, fmtDateTime, formatMoney } from '@/shared/lib/utils'
 
-type NewPatient = Pick<Patient, 'name' | 'phone' | 'gender'> & { dob?: string | null; ageYears?: number | null; email?: string | null }
+type NewPatient = Pick<Patient, 'name' | 'phone' | 'gender'> & {
+  dob?: string | null
+  ageYears?: number | null
+  email?: string | null
+}
 
-export function createPatient(db: Parameters<Parameters<typeof tx>[0]>[0], clinicId: string, p: NewPatient): Patient {
+export function createPatient(
+  db: Parameters<Parameters<typeof tx>[0]>[0],
+  clinicId: string,
+  p: NewPatient,
+): Patient {
   const patient: Patient = {
     id: newId('pat'),
     clinicId,
@@ -79,7 +87,8 @@ export const appointmentHandlers = [
       const { clinicId } = requireStaff(request, db)
       const url = new URL(request.url)
       const doctorId = url.searchParams.get('doctorId')!
-      if (!db.doctors.some((d) => d.id === doctorId && d.clinicId === clinicId)) fail(404, 'NOT_FOUND', 'Doctor not found')
+      if (!db.doctors.some((d) => d.id === doctorId && d.clinicId === clinicId))
+        fail(404, 'NOT_FOUND', 'Doctor not found')
       const type = (url.searchParams.get('type') as 'clinic' | 'video' | null) ?? undefined
       return HttpResponse.json(slotsFor(db, doctorId, url.searchParams.get('day') ?? clinicDay(), type))
     }),
@@ -88,7 +97,12 @@ export const appointmentHandlers = [
   /** Reception books on behalf of a patient (phone call). */
   http.post(`${API}/appointments`, async ({ request }) => {
     await latency()
-    const body = (await request.json()) as { doctorId: string; patientId: string; start: string; type: 'clinic' | 'video' }
+    const body = (await request.json()) as {
+      doctorId: string
+      patientId: string
+      start: string
+      type: 'clinic' | 'video'
+    }
     return tx((db) => {
       const { clinicId } = requireStaff(request, db, 'appointment.manage')
       requireWritable(db, clinicId)
@@ -219,7 +233,9 @@ export const appointmentHandlers = [
       requireWritable(db, clinicId)
       const doc = db.doctors.find((d) => d.id === body.doctorId && d.clinicId === clinicId)
       if (!doc) fail(404, 'NOT_FOUND', 'Doctor not found')
-      let patient = body.patientId ? db.patients.find((p) => p.id === body.patientId && p.clinicId === clinicId) : undefined
+      let patient = body.patientId
+        ? db.patients.find((p) => p.id === body.patientId && p.clinicId === clinicId)
+        : undefined
       if (!patient && body.newPatient) patient = createPatient(db, clinicId, body.newPatient)
       if (!patient) fail(400, 'VALIDATION', 'Patient required')
       const now = new Date()
@@ -265,15 +281,30 @@ export const appointmentHandlers = [
       const pageSize = body.pageSize ?? 10
       const all = db.patients
         .filter((p) => p.clinicId === clinicId)
-        .filter((p) => !q || p.name.toLowerCase().includes(q) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))
+        .filter(
+          (p) =>
+            !q ||
+            p.name.toLowerCase().includes(q) ||
+            p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'),
+        )
         .sort((a, b) => (b.lastVisitAt ?? b.createdAt).localeCompare(a.lastVisitAt ?? a.createdAt))
         .map(withAge)
         .map((p) =>
           user.permissions.includes('patient.phone.full')
             ? p
-            : { ...p, phone: `+${p.phone.replace(/\D/g, '').slice(0, 2)} ••••• ${p.phone.slice(-4)}`, allergies: [], conditions: [] },
+            : {
+                ...p,
+                phone: `+${p.phone.replace(/\D/g, '').slice(0, 2)} ••••• ${p.phone.slice(-4)}`,
+                allergies: [],
+                conditions: [],
+              },
         )
-      return HttpResponse.json({ items: all.slice((page - 1) * pageSize, page * pageSize), total: all.length, page, pageSize })
+      return HttpResponse.json({
+        items: all.slice((page - 1) * pageSize, page * pageSize),
+        total: all.length,
+        page,
+        pageSize,
+      })
     })
   }),
 
@@ -284,7 +315,9 @@ export const appointmentHandlers = [
       const { clinicId } = requireStaff(request, db)
       const digits = phone.replace(/\D/g, '').slice(-10)
       return HttpResponse.json(
-        db.patients.filter((p) => p.clinicId === clinicId && p.phone.replace(/\D/g, '').endsWith(digits)).map(withAge),
+        db.patients
+          .filter((p) => p.clinicId === clinicId && p.phone.replace(/\D/g, '').endsWith(digits))
+          .map(withAge),
       )
     })
   }),
@@ -296,7 +329,10 @@ export const appointmentHandlers = [
       const { clinicId } = requireStaff(request, db, 'patient.write')
       requireWritable(db, clinicId)
       const dup = db.patients.find(
-        (p) => p.clinicId === clinicId && p.phone === body.phone && p.name.toLowerCase() === body.name.trim().toLowerCase(),
+        (p) =>
+          p.clinicId === clinicId &&
+          p.phone === body.phone &&
+          p.name.toLowerCase() === body.name.trim().toLowerCase(),
       )
       if (dup && !body.force) fail(409, 'DUPLICATE_PATIENT', 'Duplicate patient')
       return HttpResponse.json(withAge(createPatient(db, clinicId, body)))
@@ -309,7 +345,12 @@ export const appointmentHandlers = [
       const p = db.patients.find((x) => x.id === params.id && x.clinicId === clinicId)
       if (!p) fail(404, 'NOT_FOUND', 'Patient not found')
       if (!user.permissions.includes('patient.read')) {
-        return HttpResponse.json({ ...withAge(p), phone: `+${p.phone.replace(/\D/g, '').slice(0, 2)} ••••• ${p.phone.slice(-4)}`, allergies: [], conditions: [] })
+        return HttpResponse.json({
+          ...withAge(p),
+          phone: `+${p.phone.replace(/\D/g, '').slice(0, 2)} ••••• ${p.phone.slice(-4)}`,
+          allergies: [],
+          conditions: [],
+        })
       }
       return HttpResponse.json(withAge(p))
     }),

@@ -14,11 +14,25 @@ import { usePageTitle } from '@/features/auth/session'
 
 type Paid = Exclude<PlanState['plan'], 'trial'>
 const PLAN_COPY: Record<Paid, { name: string; features: string[] }> = {
-  solo: { name: 'Solo', features: ['1 doctor', 'Online booking & reminders', 'Prescriptions & records', 'Video consultations'] },
-  clinic: { name: 'Clinic', features: ['Up to 5 doctors', 'Everything in Solo', 'Reception queue & TV display', 'Reports'] },
-  multi: { name: 'Multi-clinic', features: ['Up to 15 doctors', 'Everything in Clinic', 'Priority support', 'AI dictation'] },
+  solo: {
+    name: 'Solo',
+    features: ['1 doctor', 'Online booking & reminders', 'Prescriptions & records', 'Video consultations'],
+  },
+  clinic: {
+    name: 'Clinic',
+    features: ['Up to 5 doctors', 'Everything in Solo', 'Reception queue & TV display', 'Reports'],
+  },
+  multi: {
+    name: 'Multi-clinic',
+    features: ['Up to 15 doctors', 'Everything in Clinic', 'Priority support', 'AI dictation'],
+  },
 }
-const STATUS_LABEL: Record<PlanState['status'], string> = { trialing: 'Free trial', active: 'Active', payment_failed: 'Payment failed', read_only: 'Read-only' }
+const STATUS_LABEL: Record<PlanState['status'], string> = {
+  trialing: 'Free trial',
+  active: 'Active',
+  payment_failed: 'Payment failed',
+  read_only: 'Read-only',
+}
 
 /** FE-032: plans, upgrade via test checkout, invoices, and demo switches for the plan banners. */
 export function BillingPage() {
@@ -49,7 +63,11 @@ export function BillingPage() {
           <div className="text-sm text-muted-foreground">Current plan</div>
           <div className="text-lg font-semibold">
             {plan.plan === 'trial' ? 'Free trial' : PLAN_COPY[plan.plan].name}{' '}
-            <Badge variant={plan.status === 'active' ? 'success' : plan.status === 'trialing' ? 'info' : 'danger'}>{STATUS_LABEL[plan.status]}</Badge>
+            <Badge
+              variant={plan.status === 'active' ? 'success' : plan.status === 'trialing' ? 'info' : 'danger'}
+            >
+              {STATUS_LABEL[plan.status]}
+            </Badge>
           </div>
           <div className="text-sm text-muted-foreground">
             {plan.trialEndsAt && plan.status === 'trialing' && `Trial ends ${fmtDate(plan.trialEndsAt)} · `}
@@ -79,8 +97,16 @@ export function BillingPage() {
                     </li>
                   ))}
                 </ul>
-                <Button variant={current ? 'outline' : 'default'} disabled={current || doctors > plans[k].doctorLimit} onClick={() => setBuy(k)}>
-                  {current ? 'Current plan' : doctors > plans[k].doctorLimit ? `Too many doctors (${doctors})` : `Choose ${PLAN_COPY[k].name}`}
+                <Button
+                  variant={current ? 'outline' : 'default'}
+                  disabled={current || doctors > plans[k].doctorLimit}
+                  onClick={() => setBuy(k)}
+                >
+                  {current
+                    ? 'Current plan'
+                    : doctors > plans[k].doctorLimit
+                      ? `Too many doctors (${doctors})`
+                      : `Choose ${PLAN_COPY[k].name}`}
                 </Button>
               </CardContent>
             </Card>
@@ -94,7 +120,9 @@ export function BillingPage() {
         </CardHeader>
         <CardContent>
           {invoices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No invoices yet. They appear here after your first payment.</p>
+            <p className="text-sm text-muted-foreground">
+              No invoices yet. They appear here after your first payment.
+            </p>
           ) : (
             <table className="w-full text-sm">
               <tbody>

@@ -9,11 +9,16 @@ type Check = 'pass' | 'warn' | 'fail' | 'pending'
 
 function browserHelp() {
   const ua = navigator.userAgent
-  if (/iPhone|iPad/.test(ua)) return 'On iPhone: open Settings → Safari → Camera and Microphone → Allow, then reload this page.'
-  if (/Android/.test(ua)) return 'On Android Chrome: tap the lock icon next to the address, then Permissions → allow Camera and Microphone.'
-  if (/Edg\//.test(ua)) return 'In Edge: click the lock icon in the address bar → Permissions for this site → allow Camera and Microphone.'
-  if (/Firefox/.test(ua)) return 'In Firefox: click the camera icon in the address bar and remove the block, then reload.'
-  if (/Safari/.test(ua) && !/Chrome/.test(ua)) return 'In Safari: Safari menu → Settings for this website → Camera and Microphone → Allow.'
+  if (/iPhone|iPad/.test(ua))
+    return 'On iPhone: open Settings → Safari → Camera and Microphone → Allow, then reload this page.'
+  if (/Android/.test(ua))
+    return 'On Android Chrome: tap the lock icon next to the address, then Permissions → allow Camera and Microphone.'
+  if (/Edg\//.test(ua))
+    return 'In Edge: click the lock icon in the address bar → Permissions for this site → allow Camera and Microphone.'
+  if (/Firefox/.test(ua))
+    return 'In Firefox: click the camera icon in the address bar and remove the block, then reload.'
+  if (/Safari/.test(ua) && !/Chrome/.test(ua))
+    return 'In Safari: Safari menu → Settings for this website → Camera and Microphone → Allow.'
   return 'In Chrome: click the camera icon on the right of the address bar → Always allow → Done, then reload.'
 }
 
@@ -30,13 +35,24 @@ async function networkTest(): Promise<{ result: Check; ms: number }> {
     samples.push(performance.now() - t)
   }
   const ms = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length)
-  const conn = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType
-  const result: Check = !navigator.onLine ? 'fail' : conn === '2g' || conn === 'slow-2g' || ms > 800 ? 'warn' : 'pass'
+  const conn = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection
+    ?.effectiveType
+  const result: Check = !navigator.onLine
+    ? 'fail'
+    : conn === '2g' || conn === 'slow-2g' || ms > 800
+      ? 'warn'
+      : 'pass'
   return { result, ms }
 }
 
 /** FE-021: catch camera/mic permission and network problems before the call. */
-export function PreCallCheck({ onReady, readyLabel = 'Continue' }: { onReady: () => void; readyLabel?: string }) {
+export function PreCallCheck({
+  onReady,
+  readyLabel = 'Continue',
+}: {
+  onReady: () => void
+  readyLabel?: string
+}) {
   const media = useLocalMedia()
   const level = useMicLevel(media.stream)
   const [speaker, setSpeaker] = useState<Check>('pending')
@@ -68,7 +84,13 @@ export function PreCallCheck({ onReady, readyLabel = 'Continue' }: { onReady: ()
   return (
     <div className="grid gap-4 md:grid-cols-[1.3fr_1fr]">
       <div className="grid gap-3">
-        <VideoTile stream={media.stream} muted mirror className="aspect-video rounded-xl" label="Your camera" />
+        <VideoTile
+          stream={media.stream}
+          muted
+          mirror
+          className="aspect-video rounded-xl"
+          label="Your camera"
+        />
         {media.error && (
           <div role="alert" className="grid gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger">
             <b>
@@ -104,7 +126,10 @@ export function PreCallCheck({ onReady, readyLabel = 'Continue' }: { onReady: ()
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
             Camera
-            <NativeSelect value={media.camId ?? ''} onChange={(e) => media.setCamId(e.target.value || undefined)}>
+            <NativeSelect
+              value={media.camId ?? ''}
+              onChange={(e) => media.setCamId(e.target.value || undefined)}
+            >
               <option value="">Default</option>
               {cams.map((d, i) => (
                 <option key={d.deviceId || i} value={d.deviceId}>
@@ -115,7 +140,10 @@ export function PreCallCheck({ onReady, readyLabel = 'Continue' }: { onReady: ()
           </label>
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
             Microphone
-            <NativeSelect value={media.micId ?? ''} onChange={(e) => media.setMicId(e.target.value || undefined)}>
+            <NativeSelect
+              value={media.micId ?? ''}
+              onChange={(e) => media.setMicId(e.target.value || undefined)}
+            >
               <option value="">Default</option>
               {mics.map((d, i) => (
                 <option key={d.deviceId || i} value={d.deviceId}>
@@ -127,8 +155,18 @@ export function PreCallCheck({ onReady, readyLabel = 'Continue' }: { onReady: ()
         </div>
       </div>
       <div className="grid content-start gap-2">
-        <CheckRow icon={<Camera />} title="Camera" state={camCheck} detail={camCheck === 'pass' ? 'Working' : 'Allow camera access'} />
-        <CheckRow icon={<Mic />} title="Microphone" state={micCheck} detail={heardMic ? 'We can hear you' : 'Say something to test'}>
+        <CheckRow
+          icon={<Camera />}
+          title="Camera"
+          state={camCheck}
+          detail={camCheck === 'pass' ? 'Working' : 'Allow camera access'}
+        />
+        <CheckRow
+          icon={<Mic />}
+          title="Microphone"
+          state={micCheck}
+          detail={heardMic ? 'We can hear you' : 'Say something to test'}
+        >
           <Progress value={level} className="mt-1.5 h-1.5" />
         </CheckRow>
         <CheckRow icon={<Volume2 />} title="Speaker" state={speaker} detail="Play a short sound">
@@ -145,18 +183,45 @@ export function PreCallCheck({ onReady, readyLabel = 'Continue' }: { onReady: ()
           icon={<Wifi />}
           title="Network"
           state={net.result}
-          detail={net.result === 'pending' ? 'Testing…' : net.result === 'pass' ? `Good (${net.ms} ms)` : net.result === 'warn' ? 'Slow. Video may be choppy; audio-only will work.' : 'Offline'}
+          detail={
+            net.result === 'pending'
+              ? 'Testing…'
+              : net.result === 'pass'
+                ? `Good (${net.ms} ms)`
+                : net.result === 'warn'
+                  ? 'Slow. Video may be choppy; audio-only will work.'
+                  : 'Offline'
+          }
         />
-        <Button size="lg" className="mt-2" disabled={camCheck === 'fail' && micCheck === 'fail'} onClick={onReady}>
+        <Button
+          size="lg"
+          className="mt-2"
+          disabled={camCheck === 'fail' && micCheck === 'fail'}
+          onClick={onReady}
+        >
           {readyLabel}
         </Button>
-        {camCheck === 'fail' && micCheck !== 'fail' && <p className="text-xs text-muted-foreground">You can still join with audio only.</p>}
+        {camCheck === 'fail' && micCheck !== 'fail' && (
+          <p className="text-xs text-muted-foreground">You can still join with audio only.</p>
+        )}
       </div>
     </div>
   )
 }
 
-function CheckRow({ icon, title, state, detail, children }: { icon: React.ReactNode; title: string; state: Check; detail: string; children?: React.ReactNode }) {
+function CheckRow({
+  icon,
+  title,
+  state,
+  detail,
+  children,
+}: {
+  icon: React.ReactNode
+  title: string
+  state: Check
+  detail: string
+  children?: React.ReactNode
+}) {
   const badge = {
     pass: <CheckCircle2 className="size-5 text-success" />,
     warn: <AlertTriangle className="size-5 text-warning" />,

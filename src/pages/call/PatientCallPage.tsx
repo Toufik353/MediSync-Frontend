@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { Mic, MicOff, Video, VideoOff, SwitchCamera, MessageSquare, PhoneOff, Headphones, Loader2, CheckCircle2, Clock } from 'lucide-react'
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  SwitchCamera,
+  MessageSquare,
+  PhoneOff,
+  Headphones,
+  Loader2,
+  CheckCircle2,
+  Clock,
+} from 'lucide-react'
 import { api, friendlyMessage } from '@/shared/api/client'
-import { fmtTime } from '@/shared/lib/utils'
+import { cn, fmtTime } from '@/shared/lib/utils'
 import { Button, Card } from '@/shared/ui/primitives'
 import { Countdown, ErrorState, PageSkeleton } from '@/shared/ui/domain'
 import { usePageTitle } from '@/features/auth/session'
@@ -26,16 +38,24 @@ function PatientCall() {
   const { appointmentId: id = '' } = useParams()
   const info = useCallInfo(id, 'patient')
   if (info.isLoading) return <PageSkeleton />
-  if (info.error || !info.data) return <div className="p-6"><ErrorState message={friendlyMessage(info.error)} onRetry={() => info.refetch()} /></div>
+  if (info.error || !info.data)
+    return (
+      <div className="p-6">
+        <ErrorState message={friendlyMessage(info.error)} onRetry={() => info.refetch()} />
+      </div>
+    )
   if (!info.data.consentGiven) return <Navigate to={`/call/${id}/check`} replace />
   if (!info.data.canJoin)
     return (
       <div className="patient-ui grid min-h-dvh place-items-center bg-background p-4">
         <Card className="grid max-w-sm gap-3 p-6 text-center">
           <Clock className="mx-auto size-8 text-primary" />
-          <p className="font-semibold">Your call with {info.data.appointment.doctor.name} is at {fmtTime(info.data.appointment.start)}</p>
+          <p className="font-semibold">
+            Your call with {info.data.appointment.doctor.name} is at {fmtTime(info.data.appointment.start)}
+          </p>
           <p className="text-sm text-muted-foreground">
-            The waiting room opens in <Countdown until={info.data.joinOpensAt} onExpire={() => void info.refetch()} />.
+            The waiting room opens in{' '}
+            <Countdown until={info.data.joinOpensAt} onExpire={() => void info.refetch()} />.
           </p>
           <Button variant="outline" asChild>
             <Link to="/me">Back to my appointments</Link>
@@ -43,7 +63,13 @@ function PatientCall() {
         </Card>
       </div>
     )
-  return <Room id={id} patientId={info.data.appointment.patientId} doctorName={info.data.appointment.doctor.name} />
+  return (
+    <Room
+      id={id}
+      patientId={info.data.appointment.patientId}
+      doctorName={info.data.appointment.doctor.name}
+    />
+  )
 }
 
 function Room({ id, patientId, doctorName }: { id: string; patientId: string; doctorName: string }) {
@@ -52,6 +78,9 @@ function Room({ id, patientId, doctorName }: { id: string; patientId: string; do
   const session = useCallSession(id, 'patient')
   const [chat, setChat] = useState(false)
   const [pos, setPos] = useState({ x: 12, y: 12 })
+  const landscape = useLandscapePhone()
+  // FE-024: after a rotation the self-view may sit off-screen; snap it back to the top corner.
+  useEffect(() => setPos({ x: 12, y: 12 }), [landscape])
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   const joinedSession = useRef<object | null>(null)
 
@@ -86,7 +115,9 @@ function Room({ id, patientId, doctorName }: { id: string; patientId: string; do
         <Card className="grid max-w-sm gap-3 p-6 text-center">
           <CheckCircle2 className="mx-auto size-10 text-success" />
           <p className="text-lg font-semibold">Your consultation has ended</p>
-          <p className="text-sm text-muted-foreground">Your prescription will arrive on WhatsApp and appear in your account shortly.</p>
+          <p className="text-sm text-muted-foreground">
+            Your prescription will arrive on WhatsApp and appear in your account shortly.
+          </p>
           <Button asChild>
             <Link to="/me">Go to my account</Link>
           </Button>
@@ -104,26 +135,47 @@ function Room({ id, patientId, doctorName }: { id: string; patientId: string; do
     if (!drag.current) return
     const parent = e.currentTarget.parentElement!.getBoundingClientRect()
     setPos({
-      x: Math.max(4, Math.min(parent.width - e.currentTarget.offsetWidth - 4, parent.right - e.clientX - (e.currentTarget.offsetWidth - drag.current.dx))),
-      y: Math.max(4, Math.min(parent.height - e.currentTarget.offsetHeight - 4, e.clientY - parent.top - drag.current.dy)),
+      x: Math.max(
+        4,
+        Math.min(
+          parent.width - e.currentTarget.offsetWidth - 4,
+          parent.right - e.clientX - (e.currentTarget.offsetWidth - drag.current.dx),
+        ),
+      ),
+      y: Math.max(
+        4,
+        Math.min(parent.height - e.currentTarget.offsetHeight - 4, e.clientY - parent.top - drag.current.dy),
+      ),
     })
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-slate-950 text-white">
+    <div className={cn('flex h-dvh bg-slate-950 text-white', landscape ? 'flex-row' : 'flex-col')}>
       <div className="relative min-h-0 flex-1">
         {live ? (
-          <VideoTile stream={session.remoteStream} className="h-full w-full bg-black object-contain" label={doctorName} />
+          <VideoTile
+            stream={session.remoteStream}
+            className="h-full w-full bg-black object-contain"
+            label={doctorName}
+          />
         ) : (
           <div className="grid h-full place-items-center p-6 text-center">
             <div className="grid justify-items-center gap-3">
               <Loader2 className="size-8 animate-spin text-white/60" />
               <p className="text-lg font-semibold">You're in the waiting room</p>
-              <p className="max-w-xs text-sm text-white/60">{doctorName} will let you in shortly. Please keep this page open.</p>
+              <p className="max-w-xs text-sm text-white/60">
+                {doctorName} will let you in shortly. Please keep this page open.
+              </p>
             </div>
           </div>
         )}
-        {(st === 'reconnecting' || st === 'disconnected') && <ReconnectingOverlay since={session.disconnectedSince} canRejoin onRejoin={() => session.rejoin()} />}
+        {(st === 'reconnecting' || st === 'disconnected') && (
+          <ReconnectingOverlay
+            since={session.disconnectedSince}
+            canRejoin
+            onRejoin={() => session.rejoin()}
+          />
+        )}
         {st === 'connecting' && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-black/60" role="status">
             <div className="grid justify-items-center gap-3">
@@ -145,7 +197,16 @@ function Room({ id, patientId, doctorName }: { id: string; patientId: string; do
             onPointerMove={onPointerMove}
             onPointerUp={() => (drag.current = null)}
           >
-            <VideoTile stream={media.stream} muted mirror className="aspect-[3/4] rounded-lg ring-2 ring-white/30 sm:aspect-video" label="You" />
+            <VideoTile
+              stream={media.stream}
+              muted
+              mirror
+              className={cn(
+                'rounded-lg ring-2 ring-white/30',
+                landscape ? 'aspect-video' : 'aspect-[3/4] sm:aspect-video',
+              )}
+              label="You"
+            />
           </div>
         )}
         {media.error && (
@@ -174,22 +235,72 @@ function Room({ id, patientId, doctorName }: { id: string; patientId: string; do
               auth="patient"
               onSend={(m) => session.sendChat(m)}
               onFileShared={async (f) => {
-                await api('/patient/attachments', { method: 'POST', auth: 'patient', body: { ...f, patientId, kind: 'other' } })
+                await api('/patient/attachments', {
+                  method: 'POST',
+                  auth: 'patient',
+                  body: { ...f, patientId, kind: 'other' },
+                })
               }}
             />
           </div>
         )}
       </div>
-      <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <CtrlButton on={media.micOn} onClick={media.toggleMic} label={media.micOn ? 'Mute' : 'Unmute'} icon={media.micOn ? <Mic /> : <MicOff />} />
-        {!audioOnly && <CtrlButton on={media.camOn} onClick={media.toggleCam} label={media.camOn ? 'Stop video' : 'Start video'} icon={media.camOn ? <Video /> : <VideoOff />} />}
+      <footer
+        className={cn(
+          'flex items-center justify-center gap-2 border-white/10',
+          // Landscape phone: controls move to a column on the right so the video keeps the full height.
+          landscape
+            ? 'flex-col overflow-y-auto border-l p-2 pr-[max(0.5rem,env(safe-area-inset-right))]'
+            : 'flex-wrap border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+        )}
+      >
+        <CtrlButton
+          on={media.micOn}
+          onClick={media.toggleMic}
+          label={media.micOn ? 'Mute' : 'Unmute'}
+          icon={media.micOn ? <Mic /> : <MicOff />}
+        />
+        {!audioOnly && (
+          <CtrlButton
+            on={media.camOn}
+            onClick={media.toggleCam}
+            label={media.camOn ? 'Stop video' : 'Start video'}
+            icon={media.camOn ? <Video /> : <VideoOff />}
+          />
+        )}
         {!audioOnly && <CtrlButton on onClick={media.flip} label="Switch camera" icon={<SwitchCamera />} />}
-        <CtrlButton on={!audioOnly} onClick={() => setAudioOnly(!audioOnly)} label={audioOnly ? 'Turn video back on' : 'Audio only (weak network)'} icon={<Headphones />} />
+        <CtrlButton
+          on={!audioOnly}
+          onClick={() => setAudioOnly(!audioOnly)}
+          label={audioOnly ? 'Turn video back on' : 'Audio only (weak network)'}
+          icon={<Headphones />}
+        />
         <CtrlButton on={!chat} onClick={() => setChat(!chat)} label="Chat" icon={<MessageSquare />} />
-        <Button variant="danger" className="ml-2 rounded-full" onClick={() => session.leave()}>
+        <Button
+          variant="danger"
+          className={cn('rounded-full', landscape ? 'mt-2' : 'ml-2')}
+          onClick={() => session.leave()}
+        >
           <PhoneOff /> Leave
         </Button>
       </footer>
     </div>
   )
+}
+
+/** True on a phone held sideways (short and wide). Tracks rotation through matchMedia, which fires on orientationchange. */
+function useLandscapePhone() {
+  const query = '(orientation: landscape) and (max-height: 500px)'
+  const [on, setOn] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const update = () => setOn(mq.matches)
+    mq.addEventListener('change', update)
+    window.addEventListener('orientationchange', update)
+    return () => {
+      mq.removeEventListener('change', update)
+      window.removeEventListener('orientationchange', update)
+    }
+  }, [])
+  return on
 }

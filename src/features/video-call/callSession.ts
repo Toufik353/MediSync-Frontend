@@ -8,7 +8,8 @@
  * only changes this file.
  */
 export type CallRole = 'doctor' | 'patient'
-export type CallState = 'idle' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'ended'
+export type CallState =
+  'idle' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'ended'
 export type Quality = 'good' | 'fair' | 'poor' | 'unknown'
 
 export interface ChatMessage {
@@ -143,15 +144,27 @@ export class CallSession {
   }
 
   stats() {
-    const avg = this.rttSamples.length ? Math.round(this.rttSamples.reduce((a, b) => a + b, 0) / this.rttSamples.length) : 0
+    const avg = this.rttSamples.length
+      ? Math.round(this.rttSamples.reduce((a, b) => a + b, 0) / this.rttSamples.length)
+      : 0
     return { rttMs: avg, reconnects: this.reconnects, ok: this.state !== 'disconnected' }
   }
 
   // ---------------------------------------------------------------------------
   private tick() {
-    if (this.state === 'waiting' || this.state === 'connected' || this.state === 'connecting' || this.state === 'reconnecting')
-      this.send({ type: 'presence', from: this.role, state: this.state === 'waiting' ? 'waiting' : 'in-call' })
-    if (this.role === 'doctor' && this.state === 'idle') this.send({ type: 'presence', from: 'doctor', state: 'in-call' })
+    if (
+      this.state === 'waiting' ||
+      this.state === 'connected' ||
+      this.state === 'connecting' ||
+      this.state === 'reconnecting'
+    )
+      this.send({
+        type: 'presence',
+        from: this.role,
+        state: this.state === 'waiting' ? 'waiting' : 'in-call',
+      })
+    if (this.role === 'doctor' && this.state === 'idle')
+      this.send({ type: 'presence', from: 'doctor', state: 'in-call' })
     const present = Date.now() - this.lastPeerSeen < 5000
     if (present !== this.peerPresent) {
       this.peerPresent = present
@@ -172,7 +185,12 @@ export class CallSession {
           this.peerWaiting = s.state === 'waiting'
           // The patient dropped and rejoined during an admitted call: let them straight back in.
           // A 'waiting' ping sent just before our admit arrived is not a rejoin, hence the grace period.
-          if (this.peerWaiting && this.admittedOnce && this.state !== 'ended' && Date.now() - this.admittedAt > 4000) {
+          if (
+            this.peerWaiting &&
+            this.admittedOnce &&
+            this.state !== 'ended' &&
+            Date.now() - this.admittedAt > 4000
+          ) {
             this.teardownPc()
             this.admit()
           }
@@ -241,8 +259,12 @@ export class CallSession {
     // Still receive the other side when we have no camera or mic (audio-only / blocked devices).
     // The doctor makes the offer, so it reserves both m-lines (also lets screen share start without a camera).
     if (this.role === 'doctor')
-      for (const kind of ['audio', 'video'] as const) if (!this.local?.getTracks().some((t) => t.kind === kind)) pc.addTransceiver(kind, { direction: 'sendrecv' })
-    pc.onicecandidate = (e) => e.candidate && this.send({ type: 'ice', n: this.nego, from: this.role, candidate: e.candidate.toJSON() })
+      for (const kind of ['audio', 'video'] as const)
+        if (!this.local?.getTracks().some((t) => t.kind === kind))
+          pc.addTransceiver(kind, { direction: 'sendrecv' })
+    pc.onicecandidate = (e) =>
+      e.candidate &&
+      this.send({ type: 'ice', n: this.nego, from: this.role, candidate: e.candidate.toJSON() })
     pc.ontrack = (e) => {
       this.remoteStream = e.streams[0] ?? new MediaStream([e.track])
       this.emit()
@@ -289,7 +311,12 @@ export class CallSession {
     let lost = 0
     let received = 0
     report.forEach((s) => {
-      if (s.type === 'candidate-pair' && s.state === 'succeeded' && typeof s.currentRoundTripTime === 'number') rtt = s.currentRoundTripTime * 1000
+      if (
+        s.type === 'candidate-pair' &&
+        s.state === 'succeeded' &&
+        typeof s.currentRoundTripTime === 'number'
+      )
+        rtt = s.currentRoundTripTime * 1000
       if (s.type === 'inbound-rtp' && s.kind === 'video') {
         lost += s.packetsLost ?? 0
         received += s.packetsReceived ?? 0
@@ -300,7 +327,8 @@ export class CallSession {
       this.rttMs = Math.round(rtt)
       this.rttSamples.push(this.rttMs)
     }
-    const q: Quality = this.rttMs > 400 || lossPct > 8 ? 'poor' : this.rttMs > 200 || lossPct > 3 ? 'fair' : 'good'
+    const q: Quality =
+      this.rttMs > 400 || lossPct > 8 ? 'poor' : this.rttMs > 200 || lossPct > 3 ? 'fair' : 'good'
     if (q !== this.quality) {
       this.quality = q
       this.emit()

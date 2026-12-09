@@ -27,7 +27,10 @@ export function DictationButton({ onDraft }: { onDraft: (rows: Omit<RxItem, 'id'
   const process = async (blob: Blob | null) => {
     setState('processing')
     try {
-      const r = await api<{ transcript: string; rows: Omit<RxItem, 'id'>[] }>('/ai/dictation', { method: 'POST', body: { size: blob?.size ?? 0 } })
+      const r = await api<{ transcript: string; rows: Omit<RxItem, 'id'>[] }>('/ai/dictation', {
+        method: 'POST',
+        body: { size: blob?.size ?? 0 },
+      })
       onDraft(r.rows)
       toast.info('Draft added. Review each highlighted row before finishing.')
     } catch (e) {
@@ -66,7 +69,13 @@ export function DictationButton({ onDraft }: { onDraft: (rows: Omit<RxItem, 'id'
       </Button>
     )
   return (
-    <Button size="sm" variant="outline" onClick={start} loading={state === 'processing'} title="Dictate prescription (AI, review required)">
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={start}
+      loading={state === 'processing'}
+      title="Dictate prescription (AI, review required)"
+    >
       {state === 'processing' ? <Sparkles /> : <Mic />} {state === 'processing' ? 'Drafting…' : 'Dictate'}
     </Button>
   )

@@ -38,7 +38,10 @@ const FRIENDLY: Record<string, string> = {
 
 export function friendlyMessage(err: unknown) {
   if (err instanceof ApiError) {
-    return FRIENDLY[err.code] ?? `${err.message || 'Something went wrong.'}${err.requestId ? ` (ref ${err.requestId})` : ''}`
+    return (
+      FRIENDLY[err.code] ??
+      `${err.message || 'Something went wrong.'}${err.requestId ? ` (ref ${err.requestId})` : ''}`
+    )
   }
   if (err instanceof TypeError) return 'Network problem. Check your connection and try again.'
   return 'Something went wrong. Please try again.'
@@ -54,10 +57,13 @@ const refreshing: Partial<Record<'staff' | 'patient', Promise<boolean>>> = {}
 async function refresh(kind: 'staff' | 'patient') {
   refreshing[kind] ??= (async () => {
     try {
-      const res = await fetch(`${env.VITE_API_BASE_URL}/${kind === 'staff' ? 'auth' : 'patient/auth'}/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-      })
+      const res = await fetch(
+        `${env.VITE_API_BASE_URL}/${kind === 'staff' ? 'auth' : 'patient/auth'}/refresh`,
+        {
+          method: 'POST',
+          credentials: 'include',
+        },
+      )
       if (!res.ok) return false
       const body = await res.json()
       if (kind === 'staff') useStaffSession.getState().setStaff(body.accessToken, body.user)

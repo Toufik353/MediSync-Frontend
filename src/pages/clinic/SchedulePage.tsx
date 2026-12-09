@@ -8,11 +8,21 @@ import { toastError } from '@/shared/api/client'
 import { useCan } from '@/shared/hooks/useCan'
 import { clinicDay, fmtDate, fmtDateTime } from '@/shared/lib/utils'
 import { useStaffSession } from '@/shared/stores/session'
-import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, NativeSelect } from '@/shared/ui/primitives'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+  NativeSelect,
+} from '@/shared/ui/primitives'
 import { Dialog, DialogContent } from '@/shared/ui/overlays'
 import { EmptyState, ErrorState, PageHeader } from '@/shared/ui/domain'
 import { usePageTitle } from '@/features/auth/session'
 import { WeeklyScheduleEditor } from '@/features/schedule/WeeklyScheduleEditor'
+import { DatePicker } from '@/shared/ui/DateTimePicker'
 
 /** FE-008: weekly hours per doctor, plus leave with a preview of the appointments it affects. */
 export function SchedulePage() {
@@ -31,7 +41,12 @@ export function SchedulePage() {
         title="Schedule"
         description="Set weekly hours. Patients can only book inside these hours."
         actions={
-          <NativeSelect className="w-56" value={active ?? ''} onChange={(e) => nav(`/clinic/schedule/${e.target.value}`)} aria-label="Doctor">
+          <NativeSelect
+            className="w-56"
+            value={active ?? ''}
+            onChange={(e) => nav(`/clinic/schedule/${e.target.value}`)}
+            aria-label="Doctor"
+          >
             {doctors.data
               ?.filter((d) => d.active)
               .map((d) => (
@@ -50,7 +65,11 @@ export function SchedulePage() {
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           <Card>
             <CardContent className="pt-5">
-              <WeeklyScheduleEditor key={active} doctorId={active} onSaved={() => toast.success('Schedule saved')} />
+              <WeeklyScheduleEditor
+                key={active}
+                doctorId={active}
+                onSaved={() => toast.success('Schedule saved')}
+              />
             </CardContent>
           </Card>
           <Leaves doctorId={active} />
@@ -71,13 +90,20 @@ function Leaves({ doctorId }: { doctorId: string }) {
   const [affected, setAffected] = useState<AppointmentWithRefs[] | null>(null)
 
   const preview = () =>
-    add.mutate({ from, to, reason, preview: true }, { onSuccess: (r) => setAffected(r.affected), onError: toastError })
+    add.mutate(
+      { from, to, reason, preview: true },
+      { onSuccess: (r) => setAffected(r.affected), onError: toastError },
+    )
   const save = () =>
     add.mutate(
       { from, to, reason },
       {
         onSuccess: (r) => {
-          toast.success(r.affected.length ? `Leave added. ${r.affected.length} appointment(s) need rescheduling in the calendar.` : 'Leave added')
+          toast.success(
+            r.affected.length
+              ? `Leave added. ${r.affected.length} appointment(s) need rescheduling in the calendar.`
+              : 'Leave added',
+          )
           setOpen(false)
           setAffected(null)
           setReason('')
@@ -103,7 +129,12 @@ function Leaves({ doctorId }: { doctorId: string }) {
               {l.to !== l.from && ` – ${fmtDate(l.to)}`}
               {l.reason && <span className="text-muted-foreground"> · {l.reason}</span>}
             </span>
-            <Button size="icon-sm" variant="ghost" aria-label="Remove leave" onClick={() => del.mutate(l.id, { onError: toastError })}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Remove leave"
+              onClick={() => del.mutate(l.id, { onError: toastError })}
+            >
               <Trash2 />
             </Button>
           </div>
@@ -114,10 +145,20 @@ function Leaves({ doctorId }: { doctorId: string }) {
           <div className="grid gap-3">
             <div className="grid grid-cols-2 gap-3">
               <Field label="From">
-                <Input type="date" value={from} min={clinicDay()} onChange={(e) => (setFrom(e.target.value), setAffected(null), e.target.value > to && setTo(e.target.value))} />
+                <DatePicker
+                  value={from}
+                  min={clinicDay()}
+                  aria-label="Leave from"
+                  onChange={(d) => (setFrom(d), setAffected(null), d > to && setTo(d))}
+                />
               </Field>
               <Field label="To">
-                <Input type="date" value={to} min={from} onChange={(e) => (setTo(e.target.value), setAffected(null))} />
+                <DatePicker
+                  value={to}
+                  min={from}
+                  aria-label="Leave to"
+                  onChange={(d) => (setTo(d), setAffected(null))}
+                />
               </Field>
             </div>
             <Field label="Reason (optional, internal)">
@@ -137,7 +178,9 @@ function Leaves({ doctorId }: { doctorId: string }) {
                         {fmtDateTime(a.start)} · {a.patient.name}
                       </span>
                     ))}
-                    <span className="text-muted-foreground">They stay booked. Reschedule or cancel them from the calendar after saving.</span>
+                    <span className="text-muted-foreground">
+                      They stay booked. Reschedule or cancel them from the calendar after saving.
+                    </span>
                   </div>
                 ) : (
                   <p className="text-sm text-success">No appointments are affected.</p>

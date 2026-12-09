@@ -13,7 +13,12 @@ import { ErrorState, PageHeader } from '@/shared/ui/domain'
 import { DoctorForm } from '@/features/staff/DoctorForm'
 import { usePageTitle } from '@/features/auth/session'
 
-const ROLE_LABEL = { admin: 'Admin', doctor: 'Doctor', receptionist: 'Receptionist', superadmin: 'Platform' } as const
+const ROLE_LABEL = {
+  admin: 'Admin',
+  doctor: 'Doctor',
+  receptionist: 'Receptionist',
+  superadmin: 'Platform',
+} as const
 
 /** FE-007: doctors and staff — invite, edit doctor profile and fees, deactivate. */
 export function StaffPage() {
@@ -28,7 +33,8 @@ export function StaffPage() {
   const [doctor, setDoctor] = useState<Doctor | 'new' | null>(null)
   const [deactivate, setDeactivate] = useState<StaffUser | null>(null)
   if (!can('staff.manage')) return <ErrorState message="Only clinic admins can manage staff." />
-  if (staff.error) return <ErrorState message={friendlyMessage(staff.error)} onRetry={() => staff.refetch()} />
+  if (staff.error)
+    return <ErrorState message={friendlyMessage(staff.error)} onRetry={() => staff.refetch()} />
 
   return (
     <div className="grid gap-5">
@@ -60,10 +66,16 @@ export function StaffPage() {
                   {d.specialty} · {d.qualification} · Reg. {d.registrationNo || '—'}
                 </div>
                 <div className="mt-1 text-xs">
-                  Clinic {formatMoney(d.feeClinic)} · Video {formatMoney(d.feeVideo)} · {d.slotMinutes}-min slots
+                  Clinic {formatMoney(d.feeClinic)} · Video {formatMoney(d.feeVideo)} · {d.slotMinutes}-min
+                  slots
                 </div>
               </div>
-              <Button size="icon-sm" variant="ghost" aria-label={`Edit ${d.name}`} onClick={() => setDoctor(d)}>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Edit ${d.name}`}
+                onClick={() => setDoctor(d)}
+              >
                 <Pencil />
               </Button>
             </Card>
@@ -99,7 +111,16 @@ export function StaffPage() {
               </Badge>
               {u.id !== me?.id &&
                 (u.status === 'deactivated' ? (
-                  <Button size="sm" variant="ghost" onClick={() => setStatus.mutate({ id: u.id, status: 'active' }, { onSuccess: () => toast.success('Reactivated'), onError: toastError })}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setStatus.mutate(
+                        { id: u.id, status: 'active' },
+                        { onSuccess: () => toast.success('Reactivated'), onError: toastError },
+                      )
+                    }
+                  >
                     Reactivate
                   </Button>
                 ) : (
@@ -127,7 +148,8 @@ export function StaffPage() {
                   toast.success(doctor === 'new' ? 'Doctor added. An invite email was sent.' : 'Saved')
                   setDoctor(null)
                 } catch (e) {
-                  if (e instanceof ApiError && e.code === 'PLAN_LIMIT') toast.error('Your plan’s doctor limit is reached. Upgrade in Billing to add more.')
+                  if (e instanceof ApiError && e.code === 'PLAN_LIMIT')
+                    toast.error('Your plan’s doctor limit is reached. Upgrade in Billing to add more.')
                   else toastError(e)
                 }
               }}
@@ -162,7 +184,10 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const [err, setErr] = useState<string | undefined>()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Invite staff" description="They get an email link to set a password. Admins must also set up two-factor sign-in.">
+      <DialogContent
+        title="Invite staff"
+        description="They get an email link to set a password. Admins must also set up two-factor sign-in."
+      >
         <form
           className="grid gap-3"
           onSubmit={(e) => {
@@ -177,7 +202,8 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
                   setName('')
                   setEmail('')
                 },
-                onError: (e) => (e instanceof ApiError && e.fields?.email ? setErr(e.fields.email) : toastError(e)),
+                onError: (e) =>
+                  e instanceof ApiError && e.fields?.email ? setErr(e.fields.email) : toastError(e),
               },
             )
           }}
@@ -188,7 +214,14 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
           <Field label="Email" error={err}>
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </Field>
-          <Field label="Role" hint={role === 'receptionist' ? 'Front desk: bookings, queue, payments. Sees limited patient details.' : 'Full access to settings, staff and billing.'}>
+          <Field
+            label="Role"
+            hint={
+              role === 'receptionist'
+                ? 'Front desk: bookings, queue, payments. Sees limited patient details.'
+                : 'Full access to settings, staff and billing.'
+            }
+          >
             <NativeSelect value={role} onChange={(e) => setRole(e.target.value as 'receptionist' | 'admin')}>
               <option value="receptionist">Receptionist</option>
               <option value="admin">Admin</option>

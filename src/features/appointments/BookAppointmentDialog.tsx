@@ -9,6 +9,7 @@ import { Button, Field, Input, NativeSelect } from '@/shared/ui/primitives'
 import { Dialog, DialogContent } from '@/shared/ui/overlays'
 import { SlotGrid } from '@/shared/ui/domain'
 import { NewPatientDialog } from '@/features/patients/NewPatientDialog'
+import { DatePicker } from '@/shared/ui/DateTimePicker'
 
 /** Reception booking (FE-010): patient → doctor → type → slot. Pre-filled when opened from the calendar. */
 export function BookAppointmentDialog({
@@ -55,7 +56,9 @@ export function BookAppointmentDialog({
       { doctorId, patientId: patient.id, start, type },
       {
         onSuccess: (a) => {
-          toast.success(`Booked ${a.patient.name.split(' ')[0]} for ${fmtDateTime(a.start)}. Confirmation sent on WhatsApp.`)
+          toast.success(
+            `Booked ${a.patient.name.split(' ')[0]} for ${fmtDateTime(a.start)}. Confirmation sent on WhatsApp.`,
+          )
           onOpenChange(false)
         },
         onError: toastError,
@@ -82,16 +85,32 @@ export function BookAppointmentDialog({
                 <div className="grid gap-1.5">
                   <div className="relative">
                     <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-                    <Input className="pl-8" placeholder="Search by name or phone" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoFocus />
+                    <Input
+                      className="pl-8"
+                      placeholder="Search by name or phone"
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                      autoComplete="off"
+                      autoFocus
+                    />
                   </div>
                   <div className="grid max-h-44 overflow-y-auto rounded-md border">
                     {patients.data?.items.map((p) => (
-                      <button key={p.id} type="button" className="flex justify-between px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => setPatient(p)}>
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="flex justify-between px-3 py-2 text-left text-sm hover:bg-muted"
+                        onClick={() => setPatient(p)}
+                      >
                         <span>{p.name}</span>
                         <span className="text-muted-foreground">{maskPhone(p.phone)}</span>
                       </button>
                     ))}
-                    <button type="button" className="flex items-center gap-2 px-3 py-2 text-left text-sm text-primary hover:bg-muted" onClick={() => setNewOpen(true)}>
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 px-3 py-2 text-left text-sm text-primary hover:bg-muted"
+                      onClick={() => setNewOpen(true)}
+                    >
                       <UserPlus className="size-4" /> New patient
                     </button>
                   </div>
@@ -100,7 +119,10 @@ export function BookAppointmentDialog({
             </Field>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Doctor">
-                <NativeSelect value={doctorId} onChange={(e) => (setDoctorId(e.target.value), setStart(null))}>
+                <NativeSelect
+                  value={doctorId}
+                  onChange={(e) => (setDoctorId(e.target.value), setStart(null))}
+                >
                   {doctors.data
                     ?.filter((d) => d.active)
                     .map((d) => (
@@ -117,7 +139,10 @@ export function BookAppointmentDialog({
                       key={t}
                       type="button"
                       onClick={() => (setType(t), setStart(null))}
-                      className={cn('flex-1 rounded px-2 py-1 text-sm', type === t && 'bg-primary text-primary-foreground')}
+                      className={cn(
+                        'flex-1 rounded px-2 py-1 text-sm',
+                        type === t && 'bg-primary text-primary-foreground',
+                      )}
                     >
                       {t === 'clinic' ? 'In clinic' : 'Video'}
                     </button>
@@ -125,7 +150,12 @@ export function BookAppointmentDialog({
                 </div>
               </Field>
               <Field label="Date">
-                <Input type="date" value={day} min={clinicDay()} onChange={(e) => (setDay(e.target.value), setStart(null))} />
+                <DatePicker
+                  value={day}
+                  min={clinicDay()}
+                  onChange={(d) => (setDay(d), setStart(null))}
+                  aria-label="Date"
+                />
               </Field>
             </div>
             <SlotGrid slots={slots.data} loading={slots.isLoading} value={start} onChange={setStart} />

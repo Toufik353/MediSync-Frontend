@@ -11,10 +11,14 @@ export function AuthLayout() {
         </Link>
         <div>
           <p className="text-2xl font-semibold leading-snug">Your clinic, calm and on time.</p>
-          <p className="mt-2 max-w-md text-white/80">Appointments, queue, records, prescriptions and video visits in one place, built for Indian clinics.</p>
+          <p className="mt-2 max-w-md text-white/90">
+            Appointments, queue, records, prescriptions and video visits in one place, built for Indian
+            clinics.
+          </p>
         </div>
-        <p className="flex items-center gap-2 text-sm text-white/80">
-          <ShieldCheck className="size-4" /> Two-factor sign-in and auto-lock keep patient data safe on shared computers.
+        <p className="flex items-center gap-2 text-sm text-white/90">
+          <ShieldCheck className="size-4" /> Two-factor sign-in and auto-lock keep patient data safe on shared
+          computers.
         </p>
       </div>
       <div className="flex items-center justify-center p-6">

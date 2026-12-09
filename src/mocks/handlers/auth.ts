@@ -35,7 +35,9 @@ export const authHandlers = [
         const challengeId = newId('chl')
         db.challenges.push({ id: challengeId, userId: u.id, exp: Date.now() + 10 * 60_000 })
         return HttpResponse.json(
-          u.twoFactorEnabled ? { twoFactorRequired: true, challengeId } : { twoFactorSetupRequired: true, challengeId },
+          u.twoFactorEnabled
+            ? { twoFactorRequired: true, challengeId }
+            : { twoFactorSetupRequired: true, challengeId },
         )
       }
       const accessToken = issueSession(db, 'staff', { userId: u.id })
@@ -206,7 +208,13 @@ export const authHandlers = [
         city: city ?? '',
         onboardingStep: 0,
         onboardingDone: false,
-        plan: { plan: 'trial', status: 'trialing', trialEndsAt: addDays(clinicDay(), 14), doctorLimit: 2, renewsAt: null },
+        plan: {
+          plan: 'trial',
+          status: 'trialing',
+          trialEndsAt: addDays(clinicDay(), 14),
+          doctorLimit: 2,
+          renewsAt: null,
+        },
         settings: defaultSettings(),
         createdAt: new Date().toISOString(),
       })
@@ -229,4 +237,3 @@ export const authHandlers = [
     })
   }),
 ]
-

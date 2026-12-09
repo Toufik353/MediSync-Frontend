@@ -10,7 +10,15 @@ import { bookingApi } from '@/features/booking/api'
 export const LAST_CLINIC_KEY = 'medisync-last-clinic'
 
 /** Phone OTP login for patients (portal, manage booking, joining a call). */
-export function PatientOtpLogin({ slug, title = 'Sign in with your mobile', subtitle }: { slug: string; title?: string; subtitle?: string }) {
+export function PatientOtpLogin({
+  slug,
+  title = 'Sign in with your mobile',
+  subtitle,
+}: {
+  slug: string
+  title?: string
+  subtitle?: string
+}) {
   const setPatient = usePatientSession((s) => s.setPatient)
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
@@ -45,15 +53,31 @@ export function PatientOtpLogin({ slug, title = 'Sign in with your mobile', subt
       </div>
       <div>
         <h1 className="text-xl font-semibold">{title}</h1>
-        <p className="text-sm text-muted-foreground">{subtitle ?? 'We’ll send a one-time code on WhatsApp.'}</p>
+        <p className="text-sm text-muted-foreground">
+          {subtitle ?? 'We’ll send a one-time code on WhatsApp.'}
+        </p>
       </div>
       {!sent ? (
         <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), void send())}>
           <div className="flex">
-            <span className="flex items-center rounded-l-md border border-r-0 bg-muted px-3 text-sm">+91</span>
-            <Input autoFocus inputMode="numeric" autoComplete="tel-national" className="h-11 rounded-l-none text-base" aria-label="Mobile number" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ''))} />
+            <span className="flex items-center rounded-l-md border border-r-0 bg-muted px-3 text-sm">
+              +91
+            </span>
+            <Input
+              autoFocus
+              inputMode="numeric"
+              autoComplete="tel-national"
+              className="h-11 rounded-l-none text-base"
+              aria-label="Mobile number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ''))}
+            />
           </div>
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
           <Button size="lg" type="submit" loading={busy} disabled={phone.replace(/\D/g, '').length !== 10}>
             Send code
           </Button>
@@ -77,21 +101,35 @@ export function PatientOtpLogin({ slug, title = 'Sign in with your mobile', subt
           }}
         >
           <CodeInput value={code} onChange={setCode} autoFocus />
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
           <Button size="lg" type="submit" loading={busy} disabled={code.length !== 6}>
             Verify
           </Button>
           <Button type="button" variant="ghost" disabled={resendIn > 0} onClick={send}>
             {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
           </Button>
-          <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => (setSent(false), setCode(''))}>
+          <button
+            type="button"
+            className="text-sm text-muted-foreground hover:underline"
+            onClick={() => (setSent(false), setCode(''))}
+          >
             Change number
           </button>
         </form>
       )}
       {env.VITE_USE_MOCKS && (
-        <a href="/dev/inbox" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-md bg-info-soft p-2 text-xs text-info">
-          <Inbox className="size-3.5" /> Demo: codes arrive in the Message Inbox. Try 98000 00001 (Meera, with a child on the same number).
+        <a
+          href="/dev/inbox"
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center justify-center gap-1.5 rounded-md bg-info-soft p-2 text-xs text-info"
+        >
+          <Inbox className="size-3.5" /> Demo: codes arrive in the Message Inbox (sign in there as Admin). Try
+          98000 00001 (Meera, with a child on the same number).
         </a>
       )}
     </Card>

@@ -150,7 +150,15 @@ export function DoctorForm({
             }}
           />
           <div className="flex h-20 items-center justify-center rounded-md border bg-white">
-            {signature ? <img src={signature.preview} alt="Signature preview" className="max-h-16 max-w-full object-contain" /> : <span className="text-xs text-muted-foreground">No signature</span>}
+            {signature ? (
+              <img
+                src={signature.preview}
+                alt="Signature preview"
+                className="max-h-16 max-w-full object-contain"
+              />
+            ) : (
+              <span className="text-xs text-muted-foreground">No signature</span>
+            )}
           </div>
         </div>
       </Field>

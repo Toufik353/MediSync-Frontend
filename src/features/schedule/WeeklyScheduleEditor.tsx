@@ -5,8 +5,9 @@ import type { ConsultMode, ScheduleBlock } from '@/shared/api/types'
 import { useSaveSchedule, useSchedule } from '@/shared/api/queries'
 import { toastError } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
-import { Button, Input, NativeSelect, Skeleton } from '@/shared/ui/primitives'
+import { Button, NativeSelect, Skeleton } from '@/shared/ui/primitives'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/overlays'
+import { TimePicker } from '@/shared/ui/DateTimePicker'
 
 const DAYS = [
   [1, 'Mon'],
@@ -32,7 +33,15 @@ export function validateBlocks(blocks: ScheduleBlock[]) {
   return errors
 }
 
-export function WeeklyScheduleEditor({ doctorId, onSaved, saveLabel = 'Save schedule' }: { doctorId: string; onSaved?: () => void; saveLabel?: string }) {
+export function WeeklyScheduleEditor({
+  doctorId,
+  onSaved,
+  saveLabel = 'Save schedule',
+}: {
+  doctorId: string
+  onSaved?: () => void
+  saveLabel?: string
+}) {
   const q = useSchedule(doctorId)
   const save = useSaveSchedule(doctorId)
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([])
@@ -57,28 +66,72 @@ export function WeeklyScheduleEditor({ doctorId, onSaved, saveLabel = 'Save sche
         {DAYS.map(([wd, label]) => {
           const day = blocks.filter((b) => b.weekday === wd).sort((a, b) => a.start.localeCompare(b.start))
           return (
-            <div key={wd} className="grid gap-2 border-b p-3 last:border-b-0 md:grid-cols-[64px_1fr_auto] md:items-start">
+            <div
+              key={wd}
+              className="grid gap-2 border-b p-3 last:border-b-0 md:grid-cols-[64px_1fr_auto] md:items-start"
+            >
               <div className="pt-1.5 text-sm font-semibold">{label}</div>
               <div className="grid gap-2">
                 {!day.length && <div className="pt-1.5 text-sm text-muted-foreground">Not available</div>}
                 {day.map((b) => (
                   <div key={b.id} className="flex flex-wrap items-center gap-2">
-                    <Input type="time" aria-label={`${label} start`} value={b.start} className="w-28" onChange={(e) => update(blocks.map((x) => (x.id === b.id ? { ...x, start: e.target.value } : x)))} />
+                    <TimePicker
+                      aria-label={`${label} start`}
+                      value={b.start}
+                      from="06:00"
+                      to="23:30"
+                      className="w-32"
+                      onChange={(t) => update(blocks.map((x) => (x.id === b.id ? { ...x, start: t } : x)))}
+                    />
                     <span className="text-muted-foreground">to</span>
-                    <Input type="time" aria-label={`${label} end`} value={b.end} className="w-28" onChange={(e) => update(blocks.map((x) => (x.id === b.id ? { ...x, end: e.target.value } : x)))} />
-                    <NativeSelect aria-label="Mode" value={b.mode} className="w-36" onChange={(e) => update(blocks.map((x) => (x.id === b.id ? { ...x, mode: e.target.value as ConsultMode } : x)))}>
+                    <TimePicker
+                      aria-label={`${label} end`}
+                      value={b.end}
+                      from="06:00"
+                      to="23:30"
+                      className="w-32"
+                      onChange={(t) => update(blocks.map((x) => (x.id === b.id ? { ...x, end: t } : x)))}
+                    />
+                    <NativeSelect
+                      aria-label="Mode"
+                      value={b.mode}
+                      className="w-36"
+                      onChange={(e) =>
+                        update(
+                          blocks.map((x) =>
+                            x.id === b.id ? { ...x, mode: e.target.value as ConsultMode } : x,
+                          ),
+                        )
+                      }
+                    >
                       <option value="both">Clinic + video</option>
                       <option value="clinic">Clinic only</option>
                       <option value="video">Video only</option>
                     </NativeSelect>
-                    <NativeSelect aria-label="Slot length" value={b.slotMinutes} className="w-28" onChange={(e) => update(blocks.map((x) => (x.id === b.id ? { ...x, slotMinutes: Number(e.target.value) } : x)))}>
+                    <NativeSelect
+                      aria-label="Slot length"
+                      value={b.slotMinutes}
+                      className="w-28"
+                      onChange={(e) =>
+                        update(
+                          blocks.map((x) =>
+                            x.id === b.id ? { ...x, slotMinutes: Number(e.target.value) } : x,
+                          ),
+                        )
+                      }
+                    >
                       {[10, 15, 20, 30].map((m) => (
                         <option key={m} value={m}>
                           {m} min
                         </option>
                       ))}
                     </NativeSelect>
-                    <Button variant="ghost" size="icon-sm" aria-label="Remove block" onClick={() => update(blocks.filter((x) => x.id !== b.id))}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remove block"
+                      onClick={() => update(blocks.filter((x) => x.id !== b.id))}
+                    >
                       <Trash2 />
                     </Button>
                     {errors[b.id] && <span className="text-xs text-danger">{errors[b.id]}</span>}
@@ -94,12 +147,31 @@ export function WeeklyScheduleEditor({ doctorId, onSaved, saveLabel = 'Save sche
                     const start = last ? last.end : '09:00'
                     const [h, m] = start.split(':').map(Number)
                     const end = `${String(Math.min(23, (h ?? 9) + 3)).padStart(2, '0')}:${String(m ?? 0).padStart(2, '0')}`
-                    update([...blocks, { id: uid(), weekday: wd, start, end, mode: 'both', slotMinutes: last?.slotMinutes ?? 15 }])
+                    update([
+                      ...blocks,
+                      {
+                        id: uid(),
+                        weekday: wd,
+                        start,
+                        end,
+                        mode: 'both',
+                        slotMinutes: last?.slotMinutes ?? 15,
+                      },
+                    ])
                   }}
                 >
                   <Plus /> Block
                 </Button>
-                <CopyDay disabled={!day.length} onCopy={(targets) => update([...blocks.filter((b) => !targets.includes(b.weekday)), ...targets.flatMap((t) => day.map((b) => ({ ...b, id: uid(), weekday: t })))])} from={wd} />
+                <CopyDay
+                  disabled={!day.length}
+                  onCopy={(targets) =>
+                    update([
+                      ...blocks.filter((b) => !targets.includes(b.weekday)),
+                      ...targets.flatMap((t) => day.map((b) => ({ ...b, id: uid(), weekday: t }))),
+                    ])
+                  }
+                  from={wd}
+                />
               </div>
             </div>
           )
@@ -128,7 +200,15 @@ export function WeeklyScheduleEditor({ doctorId, onSaved, saveLabel = 'Save sche
   )
 }
 
-function CopyDay({ from, onCopy, disabled }: { from: number; onCopy: (targets: number[]) => void; disabled?: boolean }) {
+function CopyDay({
+  from,
+  onCopy,
+  disabled,
+}: {
+  from: number
+  onCopy: (targets: number[]) => void
+  disabled?: boolean
+}) {
   const [sel, setSel] = useState<number[]>([])
   const [open, setOpen] = useState(false)
   return (
@@ -145,7 +225,10 @@ function CopyDay({ from, onCopy, disabled }: { from: number; onCopy: (targets: n
             <button
               key={d}
               type="button"
-              className={cn('rounded border px-2 py-1 text-xs', sel.includes(d) && 'border-primary bg-primary-soft text-primary')}
+              className={cn(
+                'rounded border px-2 py-1 text-xs',
+                sel.includes(d) && 'border-primary bg-primary-soft text-primary',
+              )}
               onClick={() => setSel(sel.includes(d) ? sel.filter((x) => x !== d) : [...sel, d])}
             >
               {l}
@@ -153,7 +236,11 @@ function CopyDay({ from, onCopy, disabled }: { from: number; onCopy: (targets: n
           ))}
         </div>
         <div className="mt-2 flex gap-1">
-          <Button size="sm" variant="ghost" onClick={() => setSel([1, 2, 3, 4, 5, 6].filter((d) => d !== from))}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setSel([1, 2, 3, 4, 5, 6].filter((d) => d !== from))}
+          >
             Mon–Sat
           </Button>
           <Button

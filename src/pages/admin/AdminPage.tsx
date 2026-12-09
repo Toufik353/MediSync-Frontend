@@ -31,17 +31,34 @@ function Admin() {
   const act = useAdminClinicAction()
   const [suspend, setSuspend] = useState<PlatformClinic | null>(null)
   const run = (id: string, action: 'extend-trial' | 'suspend' | 'reactivate', msg: string) =>
-    act.mutate({ id, action }, { onSuccess: () => (toast.success(msg), setSuspend(null)), onError: toastError })
+    act.mutate(
+      { id, action },
+      { onSuccess: () => (toast.success(msg), setSuspend(null)), onError: toastError },
+    )
 
   const list = clinics.data ?? []
   const columns: PermColumn<PlatformClinic>[] = [
-    { header: 'Clinic', cell: ({ row: { original: c } }) => <div><div className="font-medium">{c.name}</div><div className="text-xs text-muted-foreground">{c.city} · since {fmtDate(c.createdAt)}</div></div> },
+    {
+      header: 'Clinic',
+      cell: ({ row: { original: c } }) => (
+        <div>
+          <div className="font-medium">{c.name}</div>
+          <div className="text-xs text-muted-foreground">
+            {c.city} · since {fmtDate(c.createdAt)}
+          </div>
+        </div>
+      ),
+    },
     { header: 'Plan', cell: ({ row: { original: c } }) => <span className="capitalize">{c.plan.plan}</span> },
     {
       header: 'Status',
       cell: ({ row: { original: c } }) => (
-        <Badge variant={c.plan.status === 'active' ? 'success' : c.plan.status === 'trialing' ? 'info' : 'danger'}>
-          {c.plan.status === 'trialing' && c.plan.trialEndsAt ? `Trial to ${fmtDate(c.plan.trialEndsAt)}` : c.plan.status.replace('_', ' ')}
+        <Badge
+          variant={c.plan.status === 'active' ? 'success' : c.plan.status === 'trialing' ? 'info' : 'danger'}
+        >
+          {c.plan.status === 'trialing' && c.plan.trialEndsAt
+            ? `Trial to ${fmtDate(c.plan.trialEndsAt)}`
+            : c.plan.status.replace('_', ' ')}
         </Badge>
       ),
     },
@@ -54,7 +71,11 @@ function Admin() {
       cell: ({ row: { original: c } }) => (
         <div className="flex justify-end gap-1">
           {c.plan.status === 'trialing' && (
-            <Button size="sm" variant="ghost" onClick={() => run(c.id, 'extend-trial', 'Trial extended by 14 days')}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => run(c.id, 'extend-trial', 'Trial extended by 14 days')}
+            >
               Extend trial
             </Button>
           )}
@@ -90,13 +111,29 @@ function Admin() {
         </Button>
       </header>
       <main className="mx-auto grid max-w-6xl gap-4 p-4">
-        <p className="text-sm text-muted-foreground">Platform view: clinic accounts and service health only. Patient and clinical data is never shown here.</p>
+        <p className="text-sm text-muted-foreground">
+          Platform view: clinic accounts and service health only. Patient and clinical data is never shown
+          here.
+        </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <StatCard label="Clinics" value={list.length} icon={<Building2 />} />
-          <StatCard label="Paying" value={list.filter((c) => c.plan.status === 'active').length} icon={<Activity />} tone="success" />
-          <StatCard label="Video calls (30d)" value={list.reduce((s, c) => s + c.videoCalls30d, 0)} icon={<Video />} />
+          <StatCard
+            label="Paying"
+            value={list.filter((c) => c.plan.status === 'active').length}
+            icon={<Activity />}
+            tone="success"
+          />
+          <StatCard
+            label="Video calls (30d)"
+            value={list.reduce((s, c) => s + c.videoCalls30d, 0)}
+            icon={<Video />}
+          />
         </div>
-        {clinics.error ? <ErrorState message={friendlyMessage(clinics.error)} onRetry={() => clinics.refetch()} /> : <DataTable columns={columns} data={clinics.data} loading={clinics.isLoading} />}
+        {clinics.error ? (
+          <ErrorState message={friendlyMessage(clinics.error)} onRetry={() => clinics.refetch()} />
+        ) : (
+          <DataTable columns={columns} data={clinics.data} loading={clinics.isLoading} />
+        )}
         <Card>
           <CardHeader>
             <CardTitle>Video call quality</CardTitle>

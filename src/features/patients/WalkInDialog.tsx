@@ -11,7 +11,13 @@ import { PatientBadge } from '@/shared/ui/domain'
 
 export const normalisePhone = (raw: string) => {
   const d = raw.replace(/\D/g, '')
-  return d.length === 10 ? `+91${d}` : d.length === 12 && d.startsWith('91') ? `+${d}` : raw.startsWith('+') ? raw : `+${d}`
+  return d.length === 10
+    ? `+91${d}`
+    : d.length === 12 && d.startsWith('91')
+      ? `+${d}`
+      : raw.startsWith('+')
+        ? raw
+        : `+${d}`
 }
 
 /** FE-011: phone first → show matches → select or create → assign doctor → big token + print slip. */
@@ -22,7 +28,12 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [phone, setPhone] = useState('')
   const [matches, setMatches] = useState<Patient[] | null>(null)
   const [selected, setSelected] = useState<Patient | 'new' | null>(null)
-  const [np, setNp] = useState<{ name: string; age: string; dob: string; gender: Gender }>({ name: '', age: '', dob: '', gender: 'female' })
+  const [np, setNp] = useState<{ name: string; age: string; dob: string; gender: Gender }>({
+    name: '',
+    age: '',
+    dob: '',
+    gender: 'female',
+  })
   const [doctorId, setDoctorId] = useState('')
   const [result, setResult] = useState<AppointmentWithRefs | null>(null)
   const [searching, setSearching] = useState(false)
@@ -38,7 +49,10 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   }, [open])
   useEffect(() => {
     const list = doctors.data?.filter((d) => d.active) ?? []
-    if (!doctorId && list.length) setDoctorId(activeDoctor !== 'all' && list.some((d) => d.id === activeDoctor) ? activeDoctor : list[0]!.id)
+    if (!doctorId && list.length)
+      setDoctorId(
+        activeDoctor !== 'all' && list.some((d) => d.id === activeDoctor) ? activeDoctor : list[0]!.id,
+      )
   }, [doctors.data, doctorId, activeDoctor])
 
   const digits = phone.replace(/\D/g, '')
@@ -56,7 +70,9 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   }
 
   const duplicateName =
-    selected === 'new' && np.name.trim().length > 2 ? matches?.find((m) => m.name.toLowerCase() === np.name.trim().toLowerCase()) : undefined
+    selected === 'new' && np.name.trim().length > 2
+      ? matches?.find((m) => m.name.toLowerCase() === np.name.trim().toLowerCase())
+      : undefined
 
   const submit = () => {
     if (!selected) return
@@ -79,7 +95,10 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={result ? 'Token issued' : 'Walk-in patient'} description={result ? undefined : 'Start with the phone number to avoid duplicate records.'}>
+      <DialogContent
+        title={result ? 'Token issued' : 'Walk-in patient'}
+        description={result ? undefined : 'Start with the phone number to avoid duplicate records.'}
+      >
         {result ? (
           <div className="grid gap-4">
             <div className="print-area rounded-lg border-2 border-dashed p-6 text-center">
@@ -107,7 +126,15 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               }}
             >
               <Field label="Mobile number" htmlFor="wi-phone" className="flex-1">
-                <Input id="wi-phone" inputMode="tel" autoFocus autoComplete="off" placeholder="98xxxxxxxx" value={phone} onChange={(e) => (setPhone(e.target.value), setMatches(null), setSelected(null))} />
+                <Input
+                  id="wi-phone"
+                  inputMode="tel"
+                  autoFocus
+                  autoComplete="off"
+                  placeholder="98xxxxxxxx"
+                  value={phone}
+                  onChange={(e) => (setPhone(e.target.value), setMatches(null), setSelected(null))}
+                />
               </Field>
               <Button type="submit" variant="outline" disabled={digits.length < 10} loading={searching}>
                 <Search /> Find
@@ -116,13 +143,20 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
             {matches && (
               <div className="grid gap-2">
-                {matches.length > 0 && <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{matches.length} patient(s) with this number</div>}
+                {matches.length > 0 && (
+                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {matches.length} patient(s) with this number
+                  </div>
+                )}
                 {matches.map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => setSelected(m)}
-                    className={cn('cursor-pointer rounded-md border p-2.5 text-left hover:border-primary/50', selected !== 'new' && selected?.id === m.id && 'border-primary bg-primary-soft')}
+                    className={cn(
+                      'cursor-pointer rounded-md border p-2.5 text-left hover:border-primary/50',
+                      selected !== 'new' && selected?.id === m.id && 'border-primary bg-primary-soft',
+                    )}
                   >
                     <PatientBadge name={m.name} ageYears={m.ageYears} gender={m.gender} />
                   </button>
@@ -130,26 +164,62 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 <button
                   type="button"
                   onClick={() => setSelected('new')}
-                  className={cn('flex cursor-pointer items-center gap-2 rounded-md border border-dashed p-2.5 text-sm hover:border-primary/50', selected === 'new' && 'border-primary bg-primary-soft')}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2 rounded-md border border-dashed p-2.5 text-sm hover:border-primary/50',
+                    selected === 'new' && 'border-primary bg-primary-soft',
+                  )}
                 >
-                  <UserPlus className="size-4" /> {matches.length ? 'Someone else on this number (new patient)' : 'New patient'}
+                  <UserPlus className="size-4" />{' '}
+                  {matches.length ? 'Someone else on this number (new patient)' : 'New patient'}
                 </button>
               </div>
             )}
 
             {selected === 'new' && (
               <div className="grid gap-3 rounded-lg bg-muted/60 p-3 sm:grid-cols-2">
-                <Field label="Full name" htmlFor="wi-name" className="sm:col-span-2" error={duplicateName ? `${duplicateName.name} already exists on this number. Select them above instead.` : undefined}>
-                  <Input id="wi-name" autoComplete="off" value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} />
+                <Field
+                  label="Full name"
+                  htmlFor="wi-name"
+                  className="sm:col-span-2"
+                  error={
+                    duplicateName
+                      ? `${duplicateName.name} already exists on this number. Select them above instead.`
+                      : undefined
+                  }
+                >
+                  <Input
+                    id="wi-name"
+                    autoComplete="off"
+                    value={np.name}
+                    onChange={(e) => setNp({ ...np, name: e.target.value })}
+                  />
                 </Field>
                 <Field label="Date of birth" htmlFor="wi-dob" hint="Or enter age">
-                  <Input id="wi-dob" type="date" value={np.dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setNp({ ...np, dob: e.target.value })} />
+                  <Input
+                    id="wi-dob"
+                    type="date"
+                    value={np.dob}
+                    max={new Date().toISOString().slice(0, 10)}
+                    onChange={(e) => setNp({ ...np, dob: e.target.value })}
+                  />
                 </Field>
                 <Field label="Age (years)" htmlFor="wi-age">
-                  <Input id="wi-age" type="number" min={0} max={120} disabled={!!np.dob} value={np.age} onChange={(e) => setNp({ ...np, age: e.target.value })} />
+                  <Input
+                    id="wi-age"
+                    type="number"
+                    min={0}
+                    max={120}
+                    disabled={!!np.dob}
+                    value={np.age}
+                    onChange={(e) => setNp({ ...np, age: e.target.value })}
+                  />
                 </Field>
                 <Field label="Gender" htmlFor="wi-g">
-                  <NativeSelect id="wi-g" value={np.gender} onChange={(e) => setNp({ ...np, gender: e.target.value as Gender })}>
+                  <NativeSelect
+                    id="wi-g"
+                    value={np.gender}
+                    onChange={(e) => setNp({ ...np, gender: e.target.value as Gender })}
+                  >
                     <option value="female">Female</option>
                     <option value="male">Male</option>
                     <option value="other">Other</option>
@@ -179,7 +249,12 @@ export function WalkInDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               <Button
                 onClick={submit}
                 loading={walkIn.isPending}
-                disabled={!selected || !doctorId || (selected === 'new' && (np.name.trim().length < 2 || (!np.dob && !np.age) || !!duplicateName))}
+                disabled={
+                  !selected ||
+                  !doctorId ||
+                  (selected === 'new' &&
+                    (np.name.trim().length < 2 || (!np.dob && !np.age) || !!duplicateName))
+                }
               >
                 Check in and issue token
               </Button>

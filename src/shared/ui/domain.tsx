@@ -16,7 +16,13 @@ export const STATUS_META: Record<AppointmentStatus, { label: string; color: stri
 export function StatusPill({ status, className }: { status: AppointmentStatus; className?: string }) {
   const m = STATUS_META[status]
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium', className)} style={{ color: m.color, background: m.bg }}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium',
+        className,
+      )}
+      style={{ color: m.color, background: m.bg }}
+    >
       <span className="size-1.5 rounded-full" style={{ background: m.color }} />
       {m.label}
     </span>
@@ -88,7 +94,9 @@ export function PatientBadge({
 }
 
 export function MaskedPhone({ phone, reveal }: { phone: string; reveal: boolean }) {
-  return <span className="tabular-nums">{reveal ? phone : phone.includes('•') ? phone : maskPhone(phone)}</span>
+  return (
+    <span className="tabular-nums">{reveal ? phone : phone.includes('•') ? phone : maskPhone(phone)}</span>
+  )
 }
 
 export function MoneyText({ paise, className }: { paise: number; className?: string }) {
@@ -108,7 +116,12 @@ export function StatCard({
   icon?: React.ReactNode
   tone?: 'default' | 'success' | 'warning' | 'danger'
 }) {
-  const tones = { default: 'text-primary bg-primary-soft', success: 'text-success bg-success-soft', warning: 'text-warning bg-warning-soft', danger: 'text-danger bg-danger-soft' }
+  const tones = {
+    default: 'text-primary bg-primary-soft',
+    success: 'text-success bg-success-soft',
+    warning: 'text-warning bg-warning-soft',
+    danger: 'text-danger bg-danger-soft',
+  }
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between gap-2">
@@ -137,8 +150,15 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-8 text-center', className)}>
-      <div className="rounded-full bg-muted p-3 text-muted-foreground [&_svg]:size-5">{icon ?? <Inbox />}</div>
+    <div
+      className={cn(
+        'flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-8 text-center',
+        className,
+      )}
+    >
+      <div className="rounded-full bg-muted p-3 text-muted-foreground [&_svg]:size-5">
+        {icon ?? <Inbox />}
+      </div>
       <div className="font-medium">{title}</div>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action}
@@ -148,7 +168,10 @@ export function EmptyState({
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft p-6 text-center">
+    <div
+      role="alert"
+      className="flex flex-col items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft p-6 text-center"
+    >
       <AlertTriangle className="size-5 text-danger" />
       <p className="text-sm">{message}</p>
       {onRetry && (
@@ -162,7 +185,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 export function PageSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="grid gap-3 p-1" aria-busy="true" aria-label="Loading">
+    <div className="grid gap-3 p-1" role="status" aria-busy="true" aria-label="Loading">
       <Skeleton className="h-8 w-56" />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -176,7 +199,15 @@ export function PageSkeleton({ rows = 6 }: { rows?: number }) {
   )
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: React.ReactNode; actions?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string
+  description?: React.ReactNode
+  actions?: React.ReactNode
+}) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -207,7 +238,8 @@ export function SlotGrid({
         ))}
       </div>
     )
-  if (!slots?.length) return <EmptyState title="No slots on this day" description="Try another date." className="p-5" />
+  if (!slots?.length)
+    return <EmptyState title="No slots on this day" description="Try another date." className="p-5" />
   const groups: [string, Slot[]][] = [
     ['Morning', slots.filter((s) => Number(fmtHour(s.start)) < 12)],
     ['Afternoon', slots.filter((s) => Number(fmtHour(s.start)) >= 12 && Number(fmtHour(s.start)) < 17)],
@@ -219,7 +251,9 @@ export function SlotGrid({
         .filter(([, l]) => l.length)
         .map(([label, list]) => (
           <div key={label}>
-            <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
+            <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {label}
+            </div>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
               {list.map((s) => (
                 <button
@@ -231,8 +265,11 @@ export function SlotGrid({
                   onClick={() => onChange(s.start)}
                   className={cn(
                     'h-10 cursor-pointer rounded-md border text-sm font-medium tabular-nums transition-colors',
-                    s.available ? 'bg-surface hover:border-primary hover:text-primary' : 'cursor-not-allowed bg-muted text-muted-foreground/60 line-through',
-                    value === s.start && 'border-primary bg-primary text-primary-foreground hover:text-primary-foreground',
+                    s.available
+                      ? 'bg-surface hover:border-primary hover:text-primary'
+                      : 'cursor-not-allowed bg-muted text-muted-foreground/60 line-through',
+                    value === s.start &&
+                      'border-primary bg-primary text-primary-foreground hover:text-primary-foreground',
                   )}
                 >
                   {fmtTime(s.start)}
@@ -246,11 +283,23 @@ export function SlotGrid({
 }
 
 function fmtHour(iso: string) {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).format(new Date(iso))
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    hour12: false,
+  }).format(new Date(iso))
 }
 
 /** Count down to an ISO time. Announces at sensible intervals for screen readers. */
-export function Countdown({ until, onExpire, className }: { until: string; onExpire?: () => void; className?: string }) {
+export function Countdown({
+  until,
+  onExpire,
+  className,
+}: {
+  until: string
+  onExpire?: () => void
+  className?: string
+}) {
   const [left, setLeft] = React.useState(() => new Date(until).getTime() - Date.now())
   const fired = React.useRef(false)
   React.useEffect(() => {
@@ -268,7 +317,8 @@ export function Countdown({ until, onExpire, className }: { until: string; onExp
   const s = Math.max(0, Math.floor(left / 1000))
   const mm = String(Math.floor(s / 60)).padStart(2, '0')
   const ss = String(s % 60).padStart(2, '0')
-  const announce = s % 60 === 0 || s === 30 ? `${Math.ceil(s / 60)} minutes left to complete booking` : undefined
+  const announce =
+    s % 60 === 0 || s === 30 ? `${Math.ceil(s / 60)} minutes left to complete booking` : undefined
   return (
     <span className={cn('tabular-nums', s < 60 && 'text-danger', className)}>
       {mm}:{ss}
@@ -280,7 +330,17 @@ export function Countdown({ until, onExpire, className }: { until: string; onExp
 }
 
 /** 6-digit code input (OTP / TOTP). */
-export function CodeInput({ value, onChange, autoFocus, id }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; id?: string }) {
+export function CodeInput({
+  value,
+  onChange,
+  autoFocus,
+  id,
+}: {
+  value: string
+  onChange: (v: string) => void
+  autoFocus?: boolean
+  id?: string
+}) {
   return (
     <input
       id={id}

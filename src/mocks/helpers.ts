@@ -7,7 +7,10 @@ import { newId, type Db, type DbUser } from './seed'
 export const API = '/api'
 
 export function fail(status: number, code: string, message: string, fields?: Record<string, string>): never {
-  throw HttpResponse.json({ code, message, fields, requestId: Math.random().toString(36).slice(2, 10) }, { status })
+  throw HttpResponse.json(
+    { code, message, fields, requestId: Math.random().toString(36).slice(2, 10) },
+    { status },
+  )
 }
 
 export const latency = () => delay(120 + Math.random() * 180)
@@ -29,7 +32,11 @@ export const STAFF_COOKIE = 'ms_staff_rt'
 export const PATIENT_COOKIE = 'ms_patient_rt'
 const ACCESS_TTL = 15 * 60_000
 
-export function issueSession(db: Db, kind: 'staff' | 'patient', props: { userId?: string; phone?: string; clinicId?: string }) {
+export function issueSession(
+  db: Db,
+  kind: 'staff' | 'patient',
+  props: { userId?: string; phone?: string; clinicId?: string },
+) {
   const token = `at_${crypto.randomUUID()}`
   const refresh = `rt_${crypto.randomUUID()}`
   db.sessions = db.sessions.filter((s) => s.exp > Date.now() - 7 * 86400_000)
@@ -91,7 +98,15 @@ export function withRefs(db: Db, id: string): AppointmentWithRefs {
   const d = db.doctors.find((x) => x.id === a.doctorId)!
   return {
     ...a,
-    patient: { id: p.id, name: p.name, phone: p.phone, gender: p.gender, ageYears: p.ageYears, dob: p.dob, allergies: p.allergies },
+    patient: {
+      id: p.id,
+      name: p.name,
+      phone: p.phone,
+      gender: p.gender,
+      ageYears: p.ageYears,
+      dob: p.dob,
+      allergies: p.allergies,
+    },
     doctor: { id: d.id, name: d.name, specialty: d.specialty, color: d.color },
   }
 }
@@ -106,13 +121,21 @@ export function weekdayOf(day: string) {
   return new Date(`${day}T12:00:00+05:30`).getUTCDay()
 }
 
-export function slotsFor(db: Db, doctorId: string, day: string, type?: 'clinic' | 'video', ignoreHoldId?: string): Slot[] {
+export function slotsFor(
+  db: Db,
+  doctorId: string,
+  day: string,
+  type?: 'clinic' | 'video',
+  ignoreHoldId?: string,
+): Slot[] {
   const blocks = (db.schedules[doctorId] ?? []).filter((b) => b.weekday === weekdayOf(day))
   if (db.leaves.some((l) => l.doctorId === doctorId && l.from <= day && l.to >= day)) return []
   const taken = db.appointments.filter(
     (a) => a.doctorId === doctorId && a.status !== 'cancelled' && clinicDay(a.start) === day,
   )
-  const holds = db.holds.filter((h) => h.doctorId === doctorId && h.expiresAt > Date.now() && h.id !== ignoreHoldId)
+  const holds = db.holds.filter(
+    (h) => h.doctorId === doctorId && h.expiresAt > Date.now() && h.id !== ignoreHoldId,
+  )
   const now = Date.now()
   const out: Slot[] = []
   for (const b of blocks) {
@@ -140,7 +163,12 @@ export function notify(
   db: Db,
   row: Omit<NotificationRow, 'id' | 'createdAt' | 'status'> & { status?: NotificationRow['status'] },
 ) {
-  db.notifications.unshift({ id: newId('ntf'), createdAt: new Date().toISOString(), status: 'delivered', ...row })
+  db.notifications.unshift({
+    id: newId('ntf'),
+    createdAt: new Date().toISOString(),
+    status: 'delivered',
+    ...row,
+  })
   db.notifications = db.notifications.slice(0, 300)
   setTimeout(() => publish({ type: 'notifications.changed' }), 50)
 }

@@ -8,7 +8,15 @@ export function useCan() {
   return useCallback((p: Permission) => !!perms?.includes(p), [perms])
 }
 
-export function Can({ perm, children, fallback = null }: { perm: Permission; children: ReactNode; fallback?: ReactNode }) {
+export function Can({
+  perm,
+  children,
+  fallback = null,
+}: {
+  perm: Permission
+  children: ReactNode
+  fallback?: ReactNode
+}) {
   const can = useCan()
   return can(perm) ? children : fallback
 }

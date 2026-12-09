@@ -1,7 +1,17 @@
 import { http, HttpResponse } from 'msw'
 import { tx } from '../db'
 import { newId } from '../seed'
-import { API, changed, fail, latency, notify, requireStaff, requireWritable, withAge, withRefs } from '../helpers'
+import {
+  API,
+  changed,
+  fail,
+  latency,
+  notify,
+  requireStaff,
+  requireWritable,
+  withAge,
+  withRefs,
+} from '../helpers'
 import type { Attachment, Prescription, RxItem, TimelineItem, Visit } from '@/shared/api/types'
 import { fmtDate } from '@/shared/lib/utils'
 
@@ -11,18 +21,55 @@ export const recordHandlers = [
       const { clinicId } = requireStaff(request, db, 'patient.read')
       const pid = String(params.id)
       const items: TimelineItem[] = []
-      for (const v of db.visits.filter((x) => x.patientId === pid && x.clinicId === clinicId && x.status === 'finalised')) {
+      for (const v of db.visits.filter(
+        (x) => x.patientId === pid && x.clinicId === clinicId && x.status === 'finalised',
+      )) {
         const d = db.doctors.find((x) => x.id === v.doctorId)
-        items.push({ id: `t_${v.id}`, kind: 'visit', date: v.date, title: v.diagnosis.join(', ') || 'Consultation', subtitle: `${d?.name} · ${v.complaints}`, refId: v.id })
+        items.push({
+          id: `t_${v.id}`,
+          kind: 'visit',
+          date: v.date,
+          title: v.diagnosis.join(', ') || 'Consultation',
+          subtitle: `${d?.name} · ${v.complaints}`,
+          refId: v.id,
+        })
       }
-      for (const r of db.prescriptions.filter((x) => x.patientId === pid && x.clinicId === clinicId && x.status !== 'draft')) {
-        items.push({ id: `t_${r.id}`, kind: 'prescription', date: r.finalisedAt ?? r.createdAt, title: `Prescription v${r.version}${r.status === 'superseded' ? ' (superseded)' : ''}`, subtitle: r.items.map((i) => i.medicine).join(', '), refId: r.id })
+      for (const r of db.prescriptions.filter(
+        (x) => x.patientId === pid && x.clinicId === clinicId && x.status !== 'draft',
+      )) {
+        items.push({
+          id: `t_${r.id}`,
+          kind: 'prescription',
+          date: r.finalisedAt ?? r.createdAt,
+          title: `Prescription v${r.version}${r.status === 'superseded' ? ' (superseded)' : ''}`,
+          subtitle: r.items.map((i) => i.medicine).join(', '),
+          refId: r.id,
+        })
       }
       for (const a of db.attachments.filter((x) => x.patientId === pid && x.clinicId === clinicId)) {
-        items.push({ id: `t_${a.id}`, kind: 'report', date: a.createdAt, title: a.name, subtitle: a.kind.replace('_', ' '), refId: a.id })
+        items.push({
+          id: `t_${a.id}`,
+          kind: 'report',
+          date: a.createdAt,
+          title: a.name,
+          subtitle: a.kind.replace('_', ' '),
+          refId: a.id,
+        })
       }
-      for (const a of db.appointments.filter((x) => x.patientId === pid && x.clinicId === clinicId && ['booked', 'checked_in', 'no_show', 'cancelled'].includes(x.status))) {
-        items.push({ id: `t_${a.id}`, kind: 'appointment', date: a.start, title: `Appointment ${a.status.replace('_', ' ')}`, subtitle: `${a.type} · ${db.doctors.find((d) => d.id === a.doctorId)?.name}`, refId: a.id })
+      for (const a of db.appointments.filter(
+        (x) =>
+          x.patientId === pid &&
+          x.clinicId === clinicId &&
+          ['booked', 'checked_in', 'no_show', 'cancelled'].includes(x.status),
+      )) {
+        items.push({
+          id: `t_${a.id}`,
+          kind: 'appointment',
+          date: a.start,
+          title: `Appointment ${a.status.replace('_', ' ')}`,
+          subtitle: `${a.type} · ${db.doctors.find((d) => d.id === a.doctorId)?.name}`,
+          refId: a.id,
+        })
       }
       return HttpResponse.json(items.sort((a, b) => b.date.localeCompare(a.date)))
     }),
@@ -55,18 +102,30 @@ export const recordHandlers = [
     tx((db) => {
       const { clinicId } = requireStaff(request, db, 'patient.read')
       return HttpResponse.json(
-        db.attachments.filter((a) => a.patientId === params.id && a.clinicId === clinicId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        db.attachments
+          .filter((a) => a.patientId === params.id && a.clinicId === clinicId)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       )
     }),
   ),
 
   http.post(`${API}/patients/:id/attachments`, async ({ request, params }) => {
     await latency()
-    const body = (await request.json()) as Pick<Attachment, 'fileId' | 'name' | 'mime' | 'size' | 'kind' | 'visitId'>
+    const body = (await request.json()) as Pick<
+      Attachment,
+      'fileId' | 'name' | 'mime' | 'size' | 'kind' | 'visitId'
+    >
     return tx((db) => {
       const { clinicId } = requireStaff(request, db, 'patient.write')
       requireWritable(db, clinicId)
-      const att: Attachment = { id: newId('att'), clinicId, patientId: String(params.id), uploadedBy: 'staff', createdAt: new Date().toISOString(), ...body }
+      const att: Attachment = {
+        id: newId('att'),
+        clinicId,
+        patientId: String(params.id),
+        uploadedBy: 'staff',
+        createdAt: new Date().toISOString(),
+        ...body,
+      }
       db.attachments.push(att)
       return HttpResponse.json(att)
     })
@@ -79,7 +138,11 @@ export const recordHandlers = [
         db.visits
           .filter((v) => v.patientId === params.id && v.clinicId === clinicId && v.status === 'finalised')
           .sort((a, b) => a.date.localeCompare(b.date))
-          .map((v) => ({ date: v.date, label: fmtDate(v.date, { day: 'numeric', month: 'short' }), ...v.vitals })),
+          .map((v) => ({
+            date: v.date,
+            label: fmtDate(v.date, { day: 'numeric', month: 'short' }),
+            ...v.vitals,
+          })),
       )
     }),
   ),
@@ -190,8 +253,10 @@ export const recordHandlers = [
       if (rx) {
         const bad = rx.items.find((i) => !i.dose || !i.days)
         if (bad) fail(400, 'VALIDATION', `Dose and duration are required for ${bad.medicine}`)
-        if (rx.items.some((i) => i.aiDraft)) fail(400, 'VALIDATION', 'Review the AI draft rows before finishing')
-        for (const old of db.prescriptions.filter((r) => r.visitId === v.id && r.status === 'final')) old.status = 'superseded'
+        if (rx.items.some((i) => i.aiDraft))
+          fail(400, 'VALIDATION', 'Review the AI draft rows before finishing')
+        for (const old of db.prescriptions.filter((r) => r.visitId === v.id && r.status === 'final'))
+          old.status = 'superseded'
         rx.status = 'final'
         rx.finalisedAt = new Date().toISOString()
         rx.followUpDate = body.followUpDate ?? rx.followUpDate ?? null
@@ -225,7 +290,16 @@ export const recordHandlers = [
       const { clinicId } = requireStaff(request, db, 'prescription.write')
       const rx = db.prescriptions.find((x) => x.id === params.id && x.clinicId === clinicId)
       if (!rx) fail(404, 'NOT_FOUND', 'Prescription not found')
-      const draft: Prescription = { ...rx, id: newId('rx'), version: rx.version + 1, status: 'draft', createdAt: new Date().toISOString(), finalisedAt: null, sentVia: [], items: rx.items.map((i) => ({ ...i, id: newId('rxi') })) }
+      const draft: Prescription = {
+        ...rx,
+        id: newId('rx'),
+        version: rx.version + 1,
+        status: 'draft',
+        createdAt: new Date().toISOString(),
+        finalisedAt: null,
+        sentVia: [],
+        items: rx.items.map((i) => ({ ...i, id: newId('rxi') })),
+      }
       db.prescriptions.push(draft)
       const v = db.visits.find((x) => x.id === rx.visitId)
       if (v) v.status = 'draft'
@@ -296,9 +370,20 @@ export const recordHandlers = [
       const rows: Omit<RxItem, 'id'>[] = [
         { medicine: 'Paracetamol 650 mg', dose: '1-1-1', timing: 'after_food', days: 3, aiDraft: true },
         { medicine: 'Pantoprazole 40 mg', dose: '1-0-0', timing: 'empty_stomach', days: 5, aiDraft: true },
-        { medicine: 'Coldrelief Plus', dose: '1-0-1', timing: 'after_food', days: 3, aiDraft: true, unmatched: true },
+        {
+          medicine: 'Coldrelief Plus',
+          dose: '1-0-1',
+          timing: 'after_food',
+          days: 3,
+          aiDraft: true,
+          unmatched: true,
+        },
       ]
-      return HttpResponse.json({ transcript: 'Paracetamol 650 three times a day for three days, pantoprazole 40 before breakfast for five days, coldrelief plus twice daily for three days.', rows })
+      return HttpResponse.json({
+        transcript:
+          'Paracetamol 650 three times a day for three days, pantoprazole 40 before breakfast for five days, coldrelief plus twice daily for three days.',
+        rows,
+      })
     })
   }),
 ]
@@ -309,7 +394,13 @@ function consultationPayload(db: Parameters<Parameters<typeof tx>[0]>[0], appoin
   const rxs = db.prescriptions.filter((r) => r.visitId === visit.id).sort((x, y) => y.version - x.version)
   const prescription = rxs.find((r) => r.status === 'draft') ?? rxs[0] ?? null
   const patient = withAge(db.patients.find((p) => p.id === a.patientId)!)
-  const pastDiagnoses = Array.from(new Set(db.visits.filter((v) => v.patientId === patient.id && v.status === 'finalised').flatMap((v) => v.diagnosis)))
+  const pastDiagnoses = Array.from(
+    new Set(
+      db.visits
+        .filter((v) => v.patientId === patient.id && v.status === 'finalised')
+        .flatMap((v) => v.diagnosis),
+    ),
+  )
   return { appointment: withRefs(db, a.id), visit, prescription, versions: rxs, patient, pastDiagnoses }
 }
 
@@ -319,18 +410,45 @@ export function rxDocument(db: Parameters<Parameters<typeof tx>[0]>[0], rxId: st
   const doctor = db.doctors.find((d) => d.id === rx.doctorId)!
   const clinic = db.clinics.find((c) => c.id === rx.clinicId)!
   const patient = withAge(db.patients.find((p) => p.id === rx.patientId)!)
-  const versions = db.prescriptions.filter((r) => r.visitId === rx.visitId).sort((a, b) => b.version - a.version).map((r) => ({ id: r.id, version: r.version, status: r.status, finalisedAt: r.finalisedAt }))
+  const versions = db.prescriptions
+    .filter((r) => r.visitId === rx.visitId)
+    .sort((a, b) => b.version - a.version)
+    .map((r) => ({ id: r.id, version: r.version, status: r.status, finalisedAt: r.finalisedAt }))
   return {
     prescription: rx,
     visit: v ? { date: v.date, vitals: v.vitals, complaints: v.complaints, diagnosis: v.diagnosis } : null,
-    doctor: { name: doctor.name, qualification: doctor.qualification, registrationNo: doctor.registrationNo, specialty: doctor.specialty, signatureFileId: doctor.signatureFileId },
-    clinic: { name: clinic.name, address: clinic.address, city: clinic.city, phone: clinic.phone, email: clinic.email, logoFileId: clinic.logoFileId, letterheadNote: clinic.letterheadNote },
-    patient: { name: patient.name, ageYears: patient.ageYears, gender: patient.gender, allergies: patient.allergies, phone: patient.phone },
+    doctor: {
+      name: doctor.name,
+      qualification: doctor.qualification,
+      registrationNo: doctor.registrationNo,
+      specialty: doctor.specialty,
+      signatureFileId: doctor.signatureFileId,
+    },
+    clinic: {
+      name: clinic.name,
+      address: clinic.address,
+      city: clinic.city,
+      phone: clinic.phone,
+      email: clinic.email,
+      logoFileId: clinic.logoFileId,
+      letterheadNote: clinic.letterheadNote,
+    },
+    patient: {
+      name: patient.name,
+      ageYears: patient.ageYears,
+      gender: patient.gender,
+      allergies: patient.allergies,
+      phone: patient.phone,
+    },
     versions,
   }
 }
 
-function sendRx(db: Parameters<Parameters<typeof tx>[0]>[0], rx: Prescription, channels: ('whatsapp' | 'email')[]) {
+function sendRx(
+  db: Parameters<Parameters<typeof tx>[0]>[0],
+  rx: Prescription,
+  channels: ('whatsapp' | 'email')[],
+) {
   const p = db.patients.find((x) => x.id === rx.patientId)!
   const clinic = db.clinics.find((c) => c.id === rx.clinicId)!
   for (const channel of channels) {

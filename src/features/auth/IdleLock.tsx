@@ -46,7 +46,12 @@ export function LockScreen() {
   const [busy, setBusy] = useState(false)
   if (!user) return null
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xl" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xl"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lock-title"
+    >
       <form
         className="w-full max-w-sm rounded-xl border bg-surface p-6 shadow-2xl"
         onSubmit={async (e) => {
@@ -69,9 +74,18 @@ export function LockScreen() {
         <h2 id="lock-title" className="text-center text-lg font-semibold">
           Screen locked
         </h2>
-        <p className="mb-4 text-center text-sm text-muted-foreground">Locked to protect patient data. Signed in as {user.name}.</p>
+        <p className="mb-4 text-center text-sm text-muted-foreground">
+          Locked to protect patient data. Signed in as {user.name}.
+        </p>
         <Field label="Password" htmlFor="unlock-pw">
-          <Input id="unlock-pw" type="password" autoFocus autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <Input
+            id="unlock-pw"
+            type="password"
+            autoFocus
+            autoComplete="current-password"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+          />
         </Field>
         <Button className="mt-4 w-full" type="submit" loading={busy} disabled={!pw}>
           Unlock

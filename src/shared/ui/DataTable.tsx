@@ -35,7 +35,12 @@ export function DataTable<T>({
 }) {
   const can = useCan()
   const visible = React.useMemo(() => columns.filter((c) => !c.perm || can(c.perm)), [columns, can])
-  const table = useReactTable({ data: data ?? [], columns: visible, getCoreRowModel: getCoreRowModel(), manualPagination: true })
+  const table = useReactTable({
+    data: data ?? [],
+    columns: visible,
+    getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+  })
   const pages = total && pageSize ? Math.max(1, Math.ceil(total / pageSize)) : 1
 
   return (
@@ -67,7 +72,11 @@ export function DataTable<T>({
               : table.getRowModel().rows.map((r) => (
                   <tr
                     key={r.id}
-                    className={cn('border-t transition-colors', onRowClick && 'cursor-pointer hover:bg-muted/50', rowClassName?.(r.original))}
+                    className={cn(
+                      'border-t transition-colors',
+                      onRowClick && 'cursor-pointer hover:bg-muted/50',
+                      rowClassName?.(r.original),
+                    )}
                     onClick={() => onRowClick?.(r.original)}
                     tabIndex={onRowClick ? 0 : undefined}
                     onKeyDown={(e) => e.key === 'Enter' && onRowClick?.(r.original)}
@@ -82,17 +91,31 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
-      {!loading && !data?.length && <div className="p-4">{empty ?? <EmptyState title="Nothing here yet" />}</div>}
+      {!loading && !data?.length && (
+        <div className="p-4">{empty ?? <EmptyState title="Nothing here yet" />}</div>
+      )}
       {onPageChange && total !== undefined && total > (pageSize ?? 0) && (
         <div className="flex items-center justify-between border-t px-3 py-2 text-sm text-muted-foreground">
           <span>
             Page {page} of {pages} · {total} total
           </span>
           <div className="flex gap-1">
-            <Button variant="outline" size="icon-sm" aria-label="Previous page" disabled={(page ?? 1) <= 1} onClick={() => onPageChange((page ?? 1) - 1)}>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="Previous page"
+              disabled={(page ?? 1) <= 1}
+              onClick={() => onPageChange((page ?? 1) - 1)}
+            >
               <ChevronLeft />
             </Button>
-            <Button variant="outline" size="icon-sm" aria-label="Next page" disabled={(page ?? 1) >= pages} onClick={() => onPageChange((page ?? 1) + 1)}>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="Next page"
+              disabled={(page ?? 1) >= pages}
+              onClick={() => onPageChange((page ?? 1) + 1)}
+            >
               <ChevronRight />
             </Button>
           </div>

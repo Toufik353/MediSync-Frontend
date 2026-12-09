@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { ArrowLeft, Mic, MicOff, Video, VideoOff, MonitorUp, PhoneOff, MessageSquare, ClipboardList, UserCheck, Loader2 } from 'lucide-react'
-import { friendlyMessage } from '@/shared/api/client'
+import {
+  ArrowLeft,
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  MonitorUp,
+  PhoneOff,
+  MessageSquare,
+  ClipboardList,
+  UserCheck,
+  Loader2,
+} from 'lucide-react'
+import { api, friendlyMessage } from '@/shared/api/client'
 import { useConsultation } from '@/shared/api/queries'
 import { useCan } from '@/shared/hooks/useCan'
 import { cn } from '@/shared/lib/utils'
@@ -48,7 +60,8 @@ export function DoctorCallPage() {
 
   if (!can('visit.write')) return <ErrorState message="Only doctors can host video consultations." />
   if (info.isLoading || consult.isLoading || !session) return <PageSkeleton />
-  if (info.error || !info.data) return <ErrorState message={friendlyMessage(info.error)} onRetry={() => info.refetch()} />
+  if (info.error || !info.data)
+    return <ErrorState message={friendlyMessage(info.error)} onRetry={() => info.refetch()} />
 
   const a = info.data.appointment
   const st = session.state
@@ -85,12 +98,21 @@ export function DoctorCallPage() {
   return (
     <div className="flex h-dvh flex-col bg-slate-950 text-white">
       <header className="flex items-center gap-3 border-b border-white/10 px-3 py-2">
-        <Button variant="ghost" size="icon-sm" className="text-white hover:bg-white/10" aria-label="Back" onClick={() => nav('/clinic')}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-white hover:bg-white/10"
+          aria-label="Back"
+          onClick={() => nav('/clinic')}
+        >
           <ArrowLeft />
         </Button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">
-            {a.patient.name} <span className="font-normal text-white/60">· {a.patient.ageYears ?? '–'}y {a.patient.gender?.[0]?.toUpperCase()}</span>
+            {a.patient.name}{' '}
+            <span className="font-normal text-white/60">
+              · {a.patient.ageYears ?? '–'}y {a.patient.gender?.[0]?.toUpperCase()}
+            </span>
           </div>
           <AllergyBadges allergies={a.patient.allergies} />
         </div>
@@ -101,11 +123,18 @@ export function DoctorCallPage() {
       <div className="flex min-h-0 flex-1">
         <main className="relative flex min-w-0 flex-1 items-center justify-center p-3">
           {inCall ? (
-            <VideoTile stream={session.remoteStream} className="h-full w-full rounded-xl bg-black object-contain" label={a.patient.name} />
+            <VideoTile
+              stream={session.remoteStream}
+              className="h-full w-full rounded-xl bg-black object-contain"
+              label={a.patient.name}
+            />
           ) : st === 'ended' ? (
             <div className="grid max-w-sm gap-3 text-center">
               <p className="text-lg font-semibold">The call has ended.</p>
-              <p className="text-sm text-white/60">Complete the notes and prescription on the right, then press Finish to send them to the patient.</p>
+              <p className="text-sm text-white/60">
+                Complete the notes and prescription on the right, then press Finish to send them to the
+                patient.
+              </p>
             </div>
           ) : (
             <div className="grid max-w-sm justify-items-center gap-4 text-center">
@@ -115,7 +144,9 @@ export function DoctorCallPage() {
                     <UserCheck className="size-8 text-emerald-400" />
                     <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/20" />
                   </span>
-                  <p className="text-lg font-semibold">{a.patient.name.split(' ')[0]} is in the waiting room</p>
+                  <p className="text-lg font-semibold">
+                    {a.patient.name.split(' ')[0]} is in the waiting room
+                  </p>
                   <Button size="lg" onClick={() => session.admit()}>
                     Admit patient
                   </Button>
@@ -124,13 +155,23 @@ export function DoctorCallPage() {
                 <>
                   <Loader2 className="size-8 animate-spin text-white/50" />
                   <p className="text-lg font-semibold">Waiting for the patient to join</p>
-                  <p className="text-sm text-white/60">They will appear here once they open their call link. You will be able to admit them.</p>
+                  <p className="text-sm text-white/60">
+                    They will appear here once they open their call link. You will be able to admit them.
+                  </p>
                 </>
               )}
             </div>
           )}
-          {(st === 'reconnecting' || st === 'disconnected') && <ReconnectingOverlay since={session.disconnectedSince} canRejoin={false} />}
-          <VideoTile stream={media.stream} muted mirror={!sharing} className="absolute right-5 bottom-5 aspect-video w-40 rounded-lg ring-2 ring-white/20 md:w-56" label="You" />
+          {(st === 'reconnecting' || st === 'disconnected') && (
+            <ReconnectingOverlay since={session.disconnectedSince} canRejoin={false} />
+          )}
+          <VideoTile
+            stream={media.stream}
+            muted
+            mirror={!sharing}
+            className="absolute right-5 bottom-5 aspect-video w-40 rounded-lg ring-2 ring-white/20 md:w-56"
+            label="You"
+          />
           {media.error && (
             <div className="absolute top-5 left-5 flex items-center gap-2 rounded bg-red-600/90 px-3 py-1.5 text-xs">
               Camera or microphone unavailable. The patient will not see or hear you.
@@ -149,29 +190,80 @@ export function DoctorCallPage() {
             {panel === 'notes' ? (
               <div className="min-h-0 flex-1 overflow-y-auto p-3">
                 {consult.data ? (
-                  <ConsultationWorkspace data={consult.data} layout="panel" onFinished={() => nav('/clinic')} />
+                  <ConsultationWorkspace
+                    data={consult.data}
+                    layout="panel"
+                    onFinished={() => nav('/clinic')}
+                  />
                 ) : (
                   <ErrorState message={friendlyMessage(consult.error)} />
                 )}
               </div>
             ) : (
-              <ChatPanel className="min-h-0 flex-1" messages={session.messages} me="doctor" auth="staff" onSend={(m) => session.sendChat(m)} />
+              <ChatPanel
+                className="min-h-0 flex-1"
+                messages={session.messages}
+                me="doctor"
+                auth="staff"
+                onSend={(m) => session.sendChat(m)}
+                // FE-025: files the doctor shares (diet charts, instructions) are saved to the patient's record too.
+                onFileShared={async (f) => {
+                  await api(`/patients/${a.patient.id}/attachments`, {
+                    method: 'POST',
+                    body: { ...f, kind: 'other', visitId: a.visitId ?? undefined },
+                  })
+                }}
+              />
             )}
           </aside>
         )}
       </div>
 
       <footer className="flex items-center justify-center gap-2 border-t border-white/10 p-3">
-        <CtrlButton on={media.micOn} onClick={media.toggleMic} label={media.micOn ? 'Mute' : 'Unmute'} icon={media.micOn ? <Mic /> : <MicOff />} />
-        <CtrlButton on={media.camOn} onClick={media.toggleCam} label={media.camOn ? 'Stop video' : 'Start video'} icon={media.camOn ? <Video /> : <VideoOff />} />
-        <CtrlButton on={!sharing} onClick={shareScreen} label={sharing ? 'Stop sharing' : 'Share screen'} icon={<MonitorUp />} disabled={!inCall} />
-        <CtrlButton on={panel !== 'notes'} onClick={() => setPanel(panel === 'notes' ? null : 'notes')} label="Notes" icon={<ClipboardList />} />
+        <CtrlButton
+          on={media.micOn}
+          onClick={media.toggleMic}
+          label={media.micOn ? 'Mute' : 'Unmute'}
+          icon={media.micOn ? <Mic /> : <MicOff />}
+        />
+        <CtrlButton
+          on={media.camOn}
+          onClick={media.toggleCam}
+          label={media.camOn ? 'Stop video' : 'Start video'}
+          icon={media.camOn ? <Video /> : <VideoOff />}
+        />
+        <CtrlButton
+          on={!sharing}
+          onClick={shareScreen}
+          label={sharing ? 'Stop sharing' : 'Share screen'}
+          icon={<MonitorUp />}
+          disabled={!inCall}
+        />
+        <CtrlButton
+          on={panel !== 'notes'}
+          onClick={() => setPanel(panel === 'notes' ? null : 'notes')}
+          label="Notes"
+          icon={<ClipboardList />}
+        />
         <span className="relative">
-          <CtrlButton on={panel !== 'chat'} onClick={() => setPanel(panel === 'chat' ? null : 'chat')} label="Chat" icon={<MessageSquare />} />
-          {unread > 0 && <span className="absolute -top-1 -right-1 rounded-full bg-red-500 px-1.5 text-[10px] font-bold">{unread}</span>}
+          <CtrlButton
+            on={panel !== 'chat'}
+            onClick={() => setPanel(panel === 'chat' ? null : 'chat')}
+            label="Chat"
+            icon={<MessageSquare />}
+          />
+          {unread > 0 && (
+            <span className="absolute -top-1 -right-1 rounded-full bg-red-500 px-1.5 text-[10px] font-bold">
+              {unread}
+            </span>
+          )}
         </span>
         {st !== 'ended' && (
-          <Button variant="danger" className="ml-3 rounded-full" onClick={() => (inCall ? setConfirmEnd(true) : nav('/clinic'))}>
+          <Button
+            variant="danger"
+            className="ml-3 rounded-full"
+            onClick={() => (inCall ? setConfirmEnd(true) : nav('/clinic'))}
+          >
             <PhoneOff /> {inCall ? 'End call' : 'Leave'}
           </Button>
         )}
@@ -190,10 +282,31 @@ export function DoctorCallPage() {
 
 function label(st: string, waiting: boolean) {
   if (st === 'idle') return waiting ? 'Patient waiting' : 'Waiting room open'
-  return { connecting: 'Connecting…', connected: 'Live', reconnecting: 'Reconnecting…', disconnected: 'Connection lost', ended: 'Call ended', waiting: 'Waiting' }[st] ?? st
+  return (
+    {
+      connecting: 'Connecting…',
+      connected: 'Live',
+      reconnecting: 'Reconnecting…',
+      disconnected: 'Connection lost',
+      ended: 'Call ended',
+      waiting: 'Waiting',
+    }[st] ?? st
+  )
 }
 
-export function CtrlButton({ on, onClick, label, icon, disabled }: { on: boolean; onClick: () => void; label: string; icon: React.ReactNode; disabled?: boolean }) {
+export function CtrlButton({
+  on,
+  onClick,
+  label,
+  icon,
+  disabled,
+}: {
+  on: boolean
+  onClick: () => void
+  label: string
+  icon: React.ReactNode
+  disabled?: boolean
+}) {
   return (
     <button
       type="button"

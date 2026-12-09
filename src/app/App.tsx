@@ -28,7 +28,8 @@ function RealtimeBridge() {
         // Socket events patch the cache. With the mock we invalidate the affected queries; on reconnect a
         // real socket refetches active queries to cover missed events.
         if (e.type === 'appointments.changed' || e.type === 'queue.changed') {
-          for (const k of ['appointments', 'appointment', 'slots', 'portal', 'call', 'payments']) queryClient.invalidateQueries({ queryKey: [k] })
+          for (const k of ['appointments', 'appointment', 'slots', 'portal', 'call', 'payments'])
+            queryClient.invalidateQueries({ queryKey: [k] })
         }
         if (e.type === 'notifications.changed') queryClient.invalidateQueries({ queryKey: ['devInbox'] })
         if (e.type === 'session.logout') {

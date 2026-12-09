@@ -74,7 +74,14 @@ export interface Db {
   holds: Hold[]
   orders: Order[]
   resetTokens: { token: string; userId: string; exp: number }[]
-  callStats: { clinicId: string; appointmentId: string; rttMs: number; reconnects: number; ok: boolean; at: string }[]
+  callStats: {
+    clinicId: string
+    appointmentId: string
+    rttMs: number
+    reconnects: number
+    ok: boolean
+    at: string
+  }[]
   counters: Record<string, number>
 }
 
@@ -188,7 +195,13 @@ export function createSeed(): Db {
     letterheadNote: 'Mon–Sat 9 AM–2 PM, 4 PM–10 PM · Sun 10 AM–2 PM',
     onboardingStep: 6,
     onboardingDone: true,
-    plan: { plan: 'clinic', status: 'active', renewsAt: addDays(today, 22), doctorLimit: 5, trialEndsAt: null },
+    plan: {
+      plan: 'clinic',
+      status: 'active',
+      renewsAt: addDays(today, 22),
+      doctorLimit: 5,
+      trialEndsAt: null,
+    },
     settings: defaultSettings(),
     createdAt,
   }
@@ -227,35 +240,122 @@ export function createSeed(): Db {
   ]
 
   const perms = {
-    admin: ['clinic.manage', 'staff.manage', 'schedule.manage', 'appointment.manage', 'queue.manage', 'patient.read', 'patient.write', 'patient.phone.full', 'payment.read', 'payment.refund', 'reports.read', 'billing.manage', 'dev.inbox'],
-    doctor: ['schedule.manage', 'appointment.manage', 'queue.manage', 'patient.read', 'patient.write', 'patient.phone.full', 'visit.write', 'prescription.write', 'payment.read'],
-    receptionist: ['appointment.manage', 'queue.manage', 'patient.read.limited', 'patient.write', 'payment.read'],
+    admin: [
+      'clinic.manage',
+      'staff.manage',
+      'schedule.manage',
+      'appointment.manage',
+      'queue.manage',
+      'patient.read',
+      'patient.write',
+      'patient.phone.full',
+      'payment.read',
+      'payment.refund',
+      'reports.read',
+      'billing.manage',
+      'dev.inbox',
+    ],
+    doctor: [
+      'schedule.manage',
+      'appointment.manage',
+      'queue.manage',
+      'patient.read',
+      'patient.write',
+      'patient.phone.full',
+      'visit.write',
+      'prescription.write',
+      'payment.read',
+    ],
+    receptionist: [
+      'appointment.manage',
+      'queue.manage',
+      'patient.read.limited',
+      'patient.write',
+      'payment.read',
+    ],
     superadmin: ['platform.admin', 'dev.inbox'],
   } as const
 
   const users: DbUser[] = [
-    { id: 'usr_admin', clinicId, name: 'Priya Sharma', email: 'admin@sunrise.example', role: 'admin', twoFactorEnabled: true, totpSecret: 'DEMOSECRET', status: 'active', permissions: [...perms.admin], password: DEMO_PASSWORD },
-    { id: 'usr_doctor', clinicId, name: 'Dr. Ananya Rao', email: 'doctor@sunrise.example', role: 'doctor', doctorId: 'doc_rao', twoFactorEnabled: false, status: 'active', permissions: [...perms.doctor], password: DEMO_PASSWORD },
-    { id: 'usr_doctor2', clinicId, name: 'Dr. Vikram Mehta', email: 'mehta@sunrise.example', role: 'doctor', doctorId: 'doc_mehta', twoFactorEnabled: true, totpSecret: 'DEMOSECRET', status: 'active', permissions: [...perms.doctor], password: DEMO_PASSWORD },
-    { id: 'usr_reception', clinicId, name: 'Rahul Verma', email: 'reception@sunrise.example', role: 'receptionist', twoFactorEnabled: false, status: 'active', permissions: [...perms.receptionist], password: DEMO_PASSWORD },
-    { id: 'usr_super', clinicId: null, name: 'Platform Support', email: 'support@medisync.example', role: 'superadmin', twoFactorEnabled: true, totpSecret: 'DEMOSECRET', status: 'active', permissions: [...perms.superadmin], password: DEMO_PASSWORD },
+    {
+      id: 'usr_admin',
+      clinicId,
+      name: 'Priya Sharma',
+      email: 'admin@sunrise.example',
+      role: 'admin',
+      twoFactorEnabled: true,
+      totpSecret: 'DEMOSECRET',
+      status: 'active',
+      permissions: [...perms.admin],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_doctor',
+      clinicId,
+      name: 'Dr. Ananya Rao',
+      email: 'doctor@sunrise.example',
+      role: 'doctor',
+      doctorId: 'doc_rao',
+      twoFactorEnabled: false,
+      status: 'active',
+      permissions: [...perms.doctor],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_doctor2',
+      clinicId,
+      name: 'Dr. Vikram Mehta',
+      email: 'mehta@sunrise.example',
+      role: 'doctor',
+      doctorId: 'doc_mehta',
+      twoFactorEnabled: true,
+      totpSecret: 'DEMOSECRET',
+      status: 'active',
+      permissions: [...perms.doctor],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_reception',
+      clinicId,
+      name: 'Rahul Verma',
+      email: 'reception@sunrise.example',
+      role: 'receptionist',
+      twoFactorEnabled: false,
+      status: 'active',
+      permissions: [...perms.receptionist],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_super',
+      clinicId: null,
+      name: 'Platform Support',
+      email: 'support@medisync.example',
+      role: 'superadmin',
+      twoFactorEnabled: true,
+      totpSecret: 'DEMOSECRET',
+      status: 'active',
+      permissions: [...perms.superadmin],
+      password: DEMO_PASSWORD,
+    },
   ]
 
-  const patients: Patient[] = PATIENTS.map(([name, phone, dob, gender, bloodGroup, allergies, conditions], i) => ({
-    id: `pat_${i + 1}`,
-    clinicId,
-    name,
-    phone,
-    dob,
-    ageYears: null,
-    gender,
-    bloodGroup,
-    allergies,
-    conditions,
-    email: null,
-    createdAt,
-    lastVisitAt: null,
-  }))
+  const patients: Patient[] = PATIENTS.map(
+    ([name, phone, dob, gender, bloodGroup, allergies, conditions], i) => ({
+      id: `pat_${i + 1}`,
+      clinicId,
+      name,
+      phone,
+      dob,
+      ageYears: null,
+      gender,
+      bloodGroup,
+      allergies,
+      conditions,
+      email: null,
+      createdAt,
+      lastVisitAt: null,
+    }),
+  )
 
   const medicines: Medicine[] = MEDICINES.map(([name, strength, form, favourite], i) => ({
     id: `med_${i + 1}`,
@@ -274,21 +374,104 @@ export function createSeed(): Db {
   // Past visits (history) for a richer patient timeline.
   const history: [number, string, number, string, string[], [string, string, string, number][]][] = [
     // patientIdx, doctorId, daysAgo, complaint, diagnosis, items [medicine, dose, timing, days]
-    [0, 'doc_rao', 90, 'Fatigue, weight gain', ['Hypothyroidism'], [['Thyroxine 50 mcg', '1-0-0', 'empty_stomach', 90]]],
-    [0, 'doc_rao', 21, 'Fever and sore throat for 2 days', ['Acute pharyngitis'], [['Paracetamol 650 mg', '1-1-1', 'after_food', 3], ['Azithromycin 500 mg', '1-0-0', 'after_food', 3]]],
-    [1, 'doc_mehta', 35, 'Wheezing at night', ['Asthma, mild persistent'], [['Budesonide inhaler 200 mcg', '1-0-1', 'any', 30]]],
-    [2, 'doc_rao', 60, 'Routine diabetes review', ['Type 2 diabetes', 'Hypertension'], [['Metformin 500 mg', '1-0-1', 'after_food', 60], ['Telmisartan 40 mg', '1-0-0', 'after_food', 60]]],
-    [2, 'doc_rao', 14, 'High sugar readings', ['Type 2 diabetes, uncontrolled'], [['Metformin SR 1000 mg', '1-0-1', 'after_food', 30], ['Glimepiride 1 mg', '1-0-0', 'before_food', 30]]],
-    [4, 'doc_rao', 30, 'Headache, BP check', ['Hypertension'], [['Amlodipine 5 mg', '1-0-0', 'after_food', 30]]],
-    [5, 'doc_rao', 45, 'Knee pain', ['Osteoarthritis knee'], [['Paracetamol 650 mg', '1-0-1', 'after_food', 10], ['Calcium + Vitamin D3 500 mg', '0-1-0', 'after_food', 30]]],
-    [8, 'doc_rao', 10, 'Cough and cold', ['Upper respiratory infection'], [['Levocetirizine 5 mg', '0-0-1', 'after_food', 5], ['Ambroxol syrup 15 mg/5 ml', '1-1-1', 'after_food', 5]]],
-    [10, 'doc_rao', 7, 'Breathlessness on exertion', ['COPD exacerbation'], [['Salbutamol inhaler 100 mcg', 'SOS', 'any', 15], ['Prednisolone 10 mg', '1-0-0', 'after_food', 5]]],
+    [
+      0,
+      'doc_rao',
+      90,
+      'Fatigue, weight gain',
+      ['Hypothyroidism'],
+      [['Thyroxine 50 mcg', '1-0-0', 'empty_stomach', 90]],
+    ],
+    [
+      0,
+      'doc_rao',
+      21,
+      'Fever and sore throat for 2 days',
+      ['Acute pharyngitis'],
+      [
+        ['Paracetamol 650 mg', '1-1-1', 'after_food', 3],
+        ['Azithromycin 500 mg', '1-0-0', 'after_food', 3],
+      ],
+    ],
+    [
+      1,
+      'doc_mehta',
+      35,
+      'Wheezing at night',
+      ['Asthma, mild persistent'],
+      [['Budesonide inhaler 200 mcg', '1-0-1', 'any', 30]],
+    ],
+    [
+      2,
+      'doc_rao',
+      60,
+      'Routine diabetes review',
+      ['Type 2 diabetes', 'Hypertension'],
+      [
+        ['Metformin 500 mg', '1-0-1', 'after_food', 60],
+        ['Telmisartan 40 mg', '1-0-0', 'after_food', 60],
+      ],
+    ],
+    [
+      2,
+      'doc_rao',
+      14,
+      'High sugar readings',
+      ['Type 2 diabetes, uncontrolled'],
+      [
+        ['Metformin SR 1000 mg', '1-0-1', 'after_food', 30],
+        ['Glimepiride 1 mg', '1-0-0', 'before_food', 30],
+      ],
+    ],
+    [
+      4,
+      'doc_rao',
+      30,
+      'Headache, BP check',
+      ['Hypertension'],
+      [['Amlodipine 5 mg', '1-0-0', 'after_food', 30]],
+    ],
+    [
+      5,
+      'doc_rao',
+      45,
+      'Knee pain',
+      ['Osteoarthritis knee'],
+      [
+        ['Paracetamol 650 mg', '1-0-1', 'after_food', 10],
+        ['Calcium + Vitamin D3 500 mg', '0-1-0', 'after_food', 30],
+      ],
+    ],
+    [
+      8,
+      'doc_rao',
+      10,
+      'Cough and cold',
+      ['Upper respiratory infection'],
+      [
+        ['Levocetirizine 5 mg', '0-0-1', 'after_food', 5],
+        ['Ambroxol syrup 15 mg/5 ml', '1-1-1', 'after_food', 5],
+      ],
+    ],
+    [
+      10,
+      'doc_rao',
+      7,
+      'Breathlessness on exertion',
+      ['COPD exacerbation'],
+      [
+        ['Salbutamol inhaler 100 mcg', 'SOS', 'any', 15],
+        ['Prednisolone 10 mg', '1-0-0', 'after_food', 5],
+      ],
+    ],
   ]
 
   history.forEach(([pi, doctorId, daysAgo, complaint, dx, items], hi) => {
     const p = patients[pi]!
     const doc = doctors.find((d) => d.id === doctorId)!
-    const start = new Date(`${addDays(today, -daysAgo)}T10:${String((hi % 4) * 15).padStart(2, '0')}:00+05:30`)
+    const start = new Date(
+      `${addDays(today, -daysAgo)}T10:${String((hi % 4) * 15).padStart(2, '0')}:00+05:30`,
+    )
     const apptId = `apt_h${hi}`
     const visitId = `vis_h${hi}`
     const rxId = `rx_h${hi}`
@@ -379,7 +562,14 @@ export function createSeed(): Db {
     counters[k] = (counters[k] ?? 0) + 1
     return counters[k]!
   }
-  const todayPlan: [number, string, number, Appointment['status'], Appointment['type'], Appointment['source']][] = [
+  const todayPlan: [
+    number,
+    string,
+    number,
+    Appointment['status'],
+    Appointment['type'],
+    Appointment['source'],
+  ][] = [
     // patientIdx, doctor, minutesFromNow, status, type, source
     [3, 'doc_rao', -75, 'completed', 'clinic', 'online'],
     [6, 'doc_rao', -60, 'completed', 'clinic', 'walk_in'],
@@ -490,9 +680,21 @@ export function createSeed(): Db {
       doctorId: 'doc_rao',
       name: 'Viral fever',
       items: [
-        { medicine: 'Paracetamol 650 mg', dose: '1-1-1', timing: 'after_food', days: 3, instructions: 'Only if temperature above 100°F' },
+        {
+          medicine: 'Paracetamol 650 mg',
+          dose: '1-1-1',
+          timing: 'after_food',
+          days: 3,
+          instructions: 'Only if temperature above 100°F',
+        },
         { medicine: 'Cetirizine 10 mg', dose: '0-0-1', timing: 'after_food', days: 5 },
-        { medicine: 'ORS 21 g', dose: 'SOS', timing: 'any', days: 3, instructions: '1 sachet in 1 litre water' },
+        {
+          medicine: 'ORS 21 g',
+          dose: 'SOS',
+          timing: 'any',
+          days: 3,
+          instructions: '1 sachet in 1 litre water',
+        },
       ],
       advice: 'Rest, plenty of fluids, light diet. Return if fever lasts more than 3 days.',
     },
@@ -511,8 +713,20 @@ export function createSeed(): Db {
       doctorId: 'doc_mehta',
       name: 'Child cold & cough',
       items: [
-        { medicine: 'Paracetamol syrup 250 mg/5 ml', dose: 'SOS', timing: 'after_food', days: 3, instructions: '5 ml if fever' },
-        { medicine: 'Ambroxol syrup 15 mg/5 ml', dose: '1-1-1', timing: 'after_food', days: 5, instructions: '2.5 ml' },
+        {
+          medicine: 'Paracetamol syrup 250 mg/5 ml',
+          dose: 'SOS',
+          timing: 'after_food',
+          days: 3,
+          instructions: '5 ml if fever',
+        },
+        {
+          medicine: 'Ambroxol syrup 15 mg/5 ml',
+          dose: '1-1-1',
+          timing: 'after_food',
+          days: 5,
+          instructions: '2.5 ml',
+        },
       ],
       advice: 'Steam inhalation, warm fluids.',
     },
@@ -532,7 +746,13 @@ export function createSeed(): Db {
         name: 'Lotus Skin & Hair Clinic',
         city: 'Pune',
         email: 'hi@lotus.example',
-        plan: { plan: 'trial', status: 'trialing', trialEndsAt: addDays(today, 6), doctorLimit: 1, renewsAt: null },
+        plan: {
+          plan: 'trial',
+          status: 'trialing',
+          trialEndsAt: addDays(today, 6),
+          doctorLimit: 1,
+          renewsAt: null,
+        },
       },
       {
         ...clinic,
@@ -541,16 +761,41 @@ export function createSeed(): Db {
         name: 'CarePoint Diagnostics',
         city: 'Hyderabad',
         email: 'ops@carepoint.example',
-        plan: { plan: 'multi', status: 'payment_failed', trialEndsAt: null, doctorLimit: 15, renewsAt: addDays(today, -2) },
+        plan: {
+          plan: 'multi',
+          status: 'payment_failed',
+          trialEndsAt: null,
+          doctorLimit: 15,
+          renewsAt: addDays(today, -2),
+        },
       },
     ],
     users,
     doctors: [
       ...doctors,
-      { ...doctors[0]!, id: 'doc_lotus', clinicId: 'cln_lotus', userId: null, name: 'Dr. Kavya Desai', specialty: 'Dermatologist' },
-      { ...doctors[0]!, id: 'doc_care1', clinicId: 'cln_care', userId: null, name: 'Dr. Sameer Ali', specialty: 'Radiologist' },
+      {
+        ...doctors[0]!,
+        id: 'doc_lotus',
+        clinicId: 'cln_lotus',
+        userId: null,
+        name: 'Dr. Kavya Desai',
+        specialty: 'Dermatologist',
+      },
+      {
+        ...doctors[0]!,
+        id: 'doc_care1',
+        clinicId: 'cln_care',
+        userId: null,
+        name: 'Dr. Sameer Ali',
+        specialty: 'Radiologist',
+      },
     ],
-    schedules: { doc_rao: defaultWeek(15), doc_mehta: defaultWeek(15), doc_lotus: defaultWeek(20), doc_care1: defaultWeek(15) },
+    schedules: {
+      doc_rao: defaultWeek(15),
+      doc_mehta: defaultWeek(15),
+      doc_lotus: defaultWeek(20),
+      doc_care1: defaultWeek(15),
+    },
     leaves: [],
     patients,
     appointments,
