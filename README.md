@@ -17,6 +17,8 @@ pnpm dev
 
 Open http://localhost:5173.
 
+No backend is needed. The mock API is built into the page, so every screen works with just `pnpm dev`, including after a hard reload or with DevTools open. If you ran an earlier copy, reload once and the old mock service worker removes itself.
+
 Other scripts: `pnpm build`, `pnpm preview`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
 
 ## Demo accounts
@@ -53,7 +55,7 @@ Each browser tab keeps its own sign-in. You can run reception, the doctor and a 
 - **UI:** Tailwind CSS 4 with Radix primitives (shadcn-style components in `src/shared/ui`).
 - **Data and forms:** TanStack Query for server data, React Hook Form with Zod for forms, and Zustand for the session and UI preferences.
 - **Other libraries:** FullCalendar, Recharts and TanStack Table.
-- **Mock backend:** MSW in `src/mocks`. The data is kept in `localStorage`, uploaded files in IndexedDB, and live updates travel between tabs on a `BroadcastChannel` (this stands in for Socket.IO).
+- **Mock backend:** MSW handlers in `src/mocks`, running inside the page by patching `fetch` and XHR (no service worker, so the browser can't skip it). The data is kept in `localStorage`, uploaded files in IndexedDB, and live updates travel between tabs on a `BroadcastChannel` (this stands in for Socket.IO).
 - **Video:** a real WebRTC call between two tabs, with signalling over `BroadcastChannel`. It stands in for LiveKit, and the call screens keep the same flow: waiting room, admit, publish.
 - **Folder layout:** `src/app` (router, providers), `src/pages`, `src/features`, `src/shared` (API client, UI kit, stores, helpers) and `src/mocks`.
 
