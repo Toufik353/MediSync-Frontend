@@ -1145,7 +1145,7 @@ paths:
     post:
       operationId: post_files_presign
       summary: 'Allowed: application/pdf, image/jpeg, image/png, image/heic, image/webp'
-      description: 'Allowed: application/pdf, image/jpeg, image/png, image/heic, image/webp. Max 20 MB. S3 key under clinic/{clinicId}/…;
+      description: 'Allowed: application/pdf, image/jpeg, image/png, image/heic, image/webp. Max 20 MB. S3 key clinic/{clinicId}/{fileId};
         presigned PUT 5 min with Content-Type and content-length-range enforced. File row status pending.
 
 
