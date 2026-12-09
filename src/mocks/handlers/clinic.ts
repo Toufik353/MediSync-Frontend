@@ -1,3 +1,4 @@
+import { sampleReportSvg } from '../sampleReport'
 import { http, HttpResponse } from 'msw'
 import { tx, loadDb } from '../db'
 import { defaultWeek, newId, type DbUser } from '../seed'
@@ -288,7 +289,18 @@ export const clinicHandlers = [
 
   http.get('/mock-s3/:fileId', async ({ params }) => {
     const blob = await getBlob(String(params.fileId))
-    if (!blob) return new HttpResponse('Not found', { status: 404 })
+    if (!blob) {
+      // Seeded demo reports have no uploaded bytes: draw them on the fly.
+      const db = loadDb()
+      const att = db.attachments.find((x) => x.fileId === params.fileId && x.fileId.startsWith('file_seed_'))
+      if (!att) return new HttpResponse('Not found', { status: 404 })
+      const svg = sampleReportSvg(
+        att,
+        db.patients.find((p) => p.id === att.patientId),
+        db.clinics.find((c) => c.id === att.clinicId),
+      )
+      return new HttpResponse(svg, { headers: { 'Content-Type': 'image/svg+xml' } })
+    }
     return new HttpResponse(blob, { headers: { 'Content-Type': blob.type || 'application/octet-stream' } })
   }),
 

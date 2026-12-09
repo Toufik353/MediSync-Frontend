@@ -40,6 +40,9 @@ async function check(page: Page, path: string, width: number) {
     .toEqual([])
 }
 
+// Ten pages with a full axe scan each, so allow more time than a single flow.
+test.describe.configure({ timeout: 150_000 })
+
 for (const width of WIDTHS) {
   test(`public pages @${width}px`, async ({ page }) => {
     for (const p of PUBLIC) await check(page, p, width)

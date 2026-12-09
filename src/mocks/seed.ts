@@ -85,7 +85,7 @@ export interface Db {
   counters: Record<string, number>
 }
 
-export const DB_VERSION = 3
+export const DB_VERSION = 4
 export const DEMO_PASSWORD = 'Demo@1234'
 export const DEMO_TOTP = '123456'
 
@@ -166,7 +166,61 @@ const PATIENTS: [string, string, string | null, 'male' | 'female', string | null
   ['Pooja Singh', '+919800000009', '1999-10-11', 'female', 'B+', [], []],
   ['Thomas Mathew', '+919800000010', '1948-08-01', 'male', 'A+', [], ['COPD', 'Hypertension']],
   ['Ishita Bose', '+919800000011', '2012-05-25', 'female', 'O+', ['Peanuts'], []],
+  ['Vikram Joshi', '+919800000012', '1985-02-17', 'male', 'A+', [], ['Migraine']],
+  ['Anjali Deshmukh', '+919800000013', '1992-09-04', 'female', 'O+', [], ['Iron deficiency anaemia']],
+  [
+    'Ravi Shankar Prasad',
+    '+919800000014',
+    '1963-06-21',
+    'male',
+    'B+',
+    ['Sulfa drugs'],
+    ['Type 2 diabetes', 'CKD stage 2'],
+  ],
+  ['Nandini Hegde', '+919800000015', '1994-12-02', 'female', 'AB-', [], ['Pregnancy (24 weeks)']],
+  ['Siddharth Menon', '+919800000016', '2015-03-15', 'male', 'O+', ['Dust mites'], ['Allergic rhinitis']],
+  [
+    'Kavitha Subramanian',
+    '+919800000017',
+    '1971-08-29',
+    'female',
+    'A+',
+    ['Codeine'],
+    ['Hypothyroidism', 'Osteoporosis'],
+  ],
+  [
+    'Mohammed Rafiq',
+    '+919800000018',
+    '1955-11-11',
+    'male',
+    'B-',
+    [],
+    ['Coronary artery disease', 'Hypertension'],
+  ],
+  ['Priyanka Chatterjee', '+919800000019', '1997-01-23', 'female', 'O+', [], ['Acne vulgaris']],
+  ['Harpreet Kaur', '+919800000020', '1980-05-06', 'female', 'A+', ['Penicillin'], ['Rheumatoid arthritis']],
+  ['Aditya Kulkarni', '+919800000003', '2019-07-14', 'male', 'A+', [], []],
+  ['Gopal Krishnan', '+919800000021', '1944-10-30', 'male', 'O+', [], ["Parkinson's disease", 'BPH']],
+  ['Zara Sheikh', '+919800000022', '2009-04-18', 'female', 'B+', [], ['Type 1 diabetes']],
+  ['Deepak Yadav', '+919800000023', '1990-08-08', 'male', 'O-', [], ['Low back pain']],
 ]
+
+/** A weekly schedule from simple (weekdays, sessions) rules. */
+const week = (
+  days: number[],
+  sessions: [string, string, 'both' | 'clinic' | 'video'][],
+  slotMinutes: number,
+): ScheduleBlock[] =>
+  days.flatMap((wd) =>
+    sessions.map(([start, end, mode], i) => ({
+      id: `b${wd}${'abc'[i]}`,
+      weekday: wd,
+      start,
+      end,
+      mode,
+      slotMinutes,
+    })),
+  )
 
 let n = 0
 const id = (p: string) => `${p}_${(++n).toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -236,6 +290,51 @@ export function createSeed(): Db {
       bio: 'Child health, vaccinations and growth checks.',
       active: true,
       color: '#7c3aed',
+    },
+    {
+      id: 'doc_joshi',
+      clinicId,
+      userId: 'usr_joshi',
+      name: 'Dr. Neha Joshi',
+      specialty: 'Gynaecologist',
+      qualification: 'MBBS, MS (Obstetrics & Gynaecology)',
+      registrationNo: 'KMC 77812',
+      feeClinic: 70000,
+      feeVideo: 60000,
+      slotMinutes: 20,
+      bio: 'Pregnancy care, PCOS, menstrual problems and menopause.',
+      active: true,
+      color: '#db2777',
+    },
+    {
+      id: 'doc_pillai',
+      clinicId,
+      userId: 'usr_pillai',
+      name: 'Dr. Suresh Pillai',
+      specialty: 'Orthopaedic Surgeon',
+      qualification: 'MBBS, MS (Orthopaedics)',
+      registrationNo: 'KMC 65120',
+      feeClinic: 80000,
+      feeVideo: 60000,
+      slotMinutes: 15,
+      bio: 'Joint pain, back pain, sports injuries and fracture follow-ups.',
+      active: true,
+      color: '#b45309',
+    },
+    {
+      id: 'doc_hegde',
+      clinicId,
+      userId: 'usr_hegde',
+      name: 'Dr. Divya Hegde',
+      specialty: 'Dermatologist',
+      qualification: 'MBBS, MD (DVL)',
+      registrationNo: 'KMC 98144',
+      feeClinic: 60000,
+      feeVideo: 50000,
+      slotMinutes: 15,
+      bio: 'Acne, eczema, hair fall and skin allergies. Video follow-ups welcome.',
+      active: true,
+      color: '#2563eb',
     },
   ]
 
@@ -326,6 +425,77 @@ export function createSeed(): Db {
       password: DEMO_PASSWORD,
     },
     {
+      id: 'usr_admin2',
+      clinicId,
+      name: 'Arvind Kumar',
+      email: 'arvind.kumar@sunrise.example',
+      role: 'admin',
+      twoFactorEnabled: true,
+      totpSecret: 'DEMOSECRET',
+      status: 'active',
+      permissions: [...perms.admin],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_joshi',
+      clinicId,
+      name: 'Dr. Neha Joshi',
+      email: 'neha.joshi@sunrise.example',
+      role: 'doctor',
+      doctorId: 'doc_joshi',
+      twoFactorEnabled: true,
+      totpSecret: 'DEMOSECRET',
+      status: 'active',
+      permissions: [...perms.doctor],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_pillai',
+      clinicId,
+      name: 'Dr. Suresh Pillai',
+      email: 'suresh.pillai@sunrise.example',
+      role: 'doctor',
+      doctorId: 'doc_pillai',
+      twoFactorEnabled: false,
+      status: 'active',
+      permissions: [...perms.doctor],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_hegde',
+      clinicId,
+      name: 'Dr. Divya Hegde',
+      email: 'divya.hegde@sunrise.example',
+      role: 'doctor',
+      doctorId: 'doc_hegde',
+      twoFactorEnabled: false,
+      status: 'invited',
+      permissions: [...perms.doctor],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_reception2',
+      clinicId,
+      name: 'Anjali Nair',
+      email: 'anjali.nair@sunrise.example',
+      role: 'receptionist',
+      twoFactorEnabled: false,
+      status: 'active',
+      permissions: [...perms.receptionist],
+      password: DEMO_PASSWORD,
+    },
+    {
+      id: 'usr_reception3',
+      clinicId,
+      name: 'Mohan Das',
+      email: 'mohan.das@sunrise.example',
+      role: 'receptionist',
+      twoFactorEnabled: false,
+      status: 'deactivated',
+      permissions: [...perms.receptionist],
+      password: DEMO_PASSWORD,
+    },
+    {
       id: 'usr_super',
       clinicId: null,
       name: 'Platform Support',
@@ -351,8 +521,11 @@ export function createSeed(): Db {
       bloodGroup,
       allergies,
       conditions,
-      email: null,
-      createdAt,
+      email:
+        dob && dob < '2006-01-01' && i % 2 === 0
+          ? `${name.toLowerCase().split(' ')[0]}.${name.toLowerCase().split(' ').slice(-1)[0]}@mail.example`
+          : null,
+      createdAt: new Date(new Date(createdAt).getTime() + i * 3 * 86400_000).toISOString(),
       lastVisitAt: null,
     }),
   )
@@ -464,8 +637,166 @@ export function createSeed(): Db {
         ['Prednisolone 10 mg', '1-0-0', 'after_food', 5],
       ],
     ],
+    [
+      12,
+      'doc_rao',
+      50,
+      'Throbbing headache with nausea, 3 episodes this month',
+      ['Migraine without aura'],
+      [
+        ['Naproxen 500 mg', 'SOS', 'after_food', 10],
+        ['Propranolol 20 mg', '1-0-1', 'after_food', 30],
+      ],
+    ],
+    [
+      13,
+      'doc_joshi',
+      28,
+      'Tiredness, heavy periods',
+      ['Iron deficiency anaemia', 'Menorrhagia'],
+      [
+        ['Ferrous ascorbate 100 mg', '0-1-0', 'after_food', 90],
+        ['Tranexamic acid 500 mg', '1-1-1', 'after_food', 5],
+      ],
+    ],
+    [
+      14,
+      'doc_rao',
+      40,
+      'Swelling of feet, sugar review',
+      ['Type 2 diabetes', 'CKD stage 2'],
+      [
+        ['Linagliptin 5 mg', '1-0-0', 'after_food', 30],
+        ['Telmisartan 40 mg', '1-0-0', 'after_food', 30],
+      ],
+    ],
+    [
+      15,
+      'doc_joshi',
+      18,
+      'Routine antenatal check, 22 weeks',
+      ['Antenatal care, uncomplicated'],
+      [
+        ['Folic acid 5 mg', '0-1-0', 'after_food', 30],
+        ['Calcium + Vitamin D3 500 mg', '1-0-1', 'after_food', 30],
+      ],
+    ],
+    [
+      16,
+      'doc_mehta',
+      25,
+      'Sneezing and blocked nose every morning',
+      ['Allergic rhinitis'],
+      [
+        ['Montelukast 4 mg', '0-0-1', 'after_food', 14],
+        ['Fluticasone nasal spray 50 mcg', '1-0-0', 'any', 30],
+      ],
+    ],
+    [
+      17,
+      'doc_pillai',
+      55,
+      'Back pain after a fall',
+      ['Osteoporotic wedge fracture L1'],
+      [
+        ['Calcium + Vitamin D3 500 mg', '0-1-0', 'after_food', 90],
+        ['Alendronate 70 mg', 'Weekly', 'empty_stomach', 84],
+      ],
+    ],
+    [
+      18,
+      'doc_rao',
+      33,
+      'Chest heaviness on climbing stairs',
+      ['Stable angina', 'Hypertension'],
+      [
+        ['Aspirin 75 mg', '0-1-0', 'after_food', 30],
+        ['Atorvastatin 40 mg', '0-0-1', 'after_food', 30],
+        ['Metoprolol 25 mg', '1-0-1', 'after_food', 30],
+      ],
+    ],
+    [
+      19,
+      'doc_hegde',
+      20,
+      'Pimples on face for 6 months',
+      ['Acne vulgaris, moderate'],
+      [
+        ['Adapalene 0.1% gel', '0-0-1', 'any', 60],
+        ['Doxycycline 100 mg', '1-0-0', 'after_food', 30],
+      ],
+    ],
+    [
+      20,
+      'doc_pillai',
+      16,
+      'Morning stiffness in both hands',
+      ['Rheumatoid arthritis, flare'],
+      [
+        ['Methotrexate 7.5 mg', 'Weekly', 'after_food', 84],
+        ['Folic acid 5 mg', 'Weekly', 'after_food', 84],
+      ],
+    ],
+    [
+      23,
+      'doc_mehta',
+      12,
+      'Low sugar episodes at school',
+      ['Type 1 diabetes, hypoglycaemia'],
+      [['Insulin glargine 100 IU/ml', '0-0-1', 'any', 30]],
+    ],
+    [
+      24,
+      'doc_pillai',
+      8,
+      'Lower back pain after lifting',
+      ['Mechanical low back pain'],
+      [
+        ['Aceclofenac 100 mg + Paracetamol 325 mg', '1-0-1', 'after_food', 5],
+        ['Thiocolchicoside 4 mg', '1-0-1', 'after_food', 5],
+      ],
+    ],
+    [
+      22,
+      'doc_rao',
+      4,
+      'Tremor review, poor sleep',
+      ["Parkinson's disease", 'Insomnia'],
+      [['Levodopa + Carbidopa 100/25 mg', '1-1-1', 'before_food', 30]],
+    ],
+    [
+      7,
+      'doc_joshi',
+      38,
+      'Irregular periods, weight gain',
+      ['PCOS'],
+      [['Metformin 500 mg', '1-0-1', 'after_food', 90]],
+    ],
+    [
+      9,
+      'doc_hegde',
+      3,
+      'Itchy rash on arms after new detergent',
+      ['Contact dermatitis'],
+      [
+        ['Mometasone 0.1% cream', '1-0-1', 'any', 7],
+        ['Levocetirizine 5 mg', '0-0-1', 'after_food', 7],
+      ],
+    ],
   ]
 
+  const EXAM: Record<string, string> = {
+    Gynaecologist: 'Abdomen soft. No pallor of concern. Fundal height matches dates where applicable.',
+    'Orthopaedic Surgeon': 'Local tenderness, range of movement reduced by pain. No neurological deficit.',
+    Dermatologist: 'Lesions examined under good light. No secondary infection.',
+    Paediatrician: 'Active and playful. Chest: few wheezes / clear. Growth on centile.',
+  }
+  const ADVICE = [
+    'Drink plenty of water. Return if symptoms worsen.',
+    'Take medicines on time. Review in 4 weeks with reports.',
+    'Walk 30 minutes daily. Low salt, low sugar diet.',
+    'Avoid self-medication. Come back if fever or pain increases.',
+  ]
   history.forEach(([pi, doctorId, daysAgo, complaint, dx, items], hi) => {
     const p = patients[pi]!
     const doc = doctors.find((d) => d.id === doctorId)!
@@ -505,11 +836,11 @@ export function createSeed(): Db {
         pulse: 72 + ((hi * 3) % 18),
         tempC: complaint.includes('Fever') ? 38.6 : 36.8,
         spo2: complaint.includes('Breath') ? 93 : 98,
-        weightKg: pi === 1 ? 24 : w,
-        heightCm: pi === 1 ? 122 : 160 + ((hi * 3) % 20),
+        weightKg: pi === 1 ? 24 : pi === 16 ? 32 : pi === 23 ? 45 : w,
+        heightCm: pi === 1 ? 122 : pi === 16 ? 136 : pi === 23 ? 158 : 160 + ((hi * 3) % 20),
       },
       complaints: complaint,
-      examination: 'General condition stable. Chest clear on auscultation.',
+      examination: EXAM[doc.specialty] ?? 'General condition stable. Chest clear on auscultation.',
       diagnosis: dx,
       notes: '',
       status: 'finalised',
@@ -531,7 +862,7 @@ export function createSeed(): Db {
         timing: timing as Prescription['items'][number]['timing'],
         days,
       })),
-      advice: 'Drink plenty of water. Return if symptoms worsen.',
+      advice: ADVICE[hi % ADVICE.length]!,
       followUpDate: null,
       createdAt: start.toISOString(),
       finalisedAt: start.toISOString(),
@@ -543,7 +874,7 @@ export function createSeed(): Db {
       appointmentId: apptId,
       patientId: p.id,
       amount: doc.feeClinic,
-      method: hi % 2 ? 'upi' : 'cash',
+      method: (['cash', 'upi', 'card', 'upi'] as const)[hi % 4]!,
       status: 'captured',
       refundStatus: 'none',
       refundedAmount: 0,
@@ -555,8 +886,7 @@ export function createSeed(): Db {
 
   // Today's day, placed around "now" so the queue looks alive whenever the demo is opened.
   const base = roundTo(now, 15)
-  counters[`token:${clinicId}:${today}:doc_rao`] = 0
-  counters[`token:${clinicId}:${today}:doc_mehta`] = 0
+  for (const d of doctors) counters[`token:${clinicId}:${today}:${d.id}`] = 0
   const nextToken = (doctorId: string) => {
     const k = `token:${clinicId}:${today}:${doctorId}`
     counters[k] = (counters[k] ?? 0) + 1
@@ -581,8 +911,20 @@ export function createSeed(): Db {
     [5, 'doc_rao', 105, 'booked', 'clinic', 'online'],
     [11, 'doc_mehta', -45, 'completed', 'clinic', 'online'],
     [1, 'doc_mehta', -15, 'checked_in', 'clinic', 'online'],
-    [7, 'doc_mehta', 45, 'booked', 'video', 'online'],
+    [21, 'doc_mehta', 45, 'booked', 'video', 'online'],
     [10, 'doc_rao', -45, 'no_show', 'clinic', 'online'],
+    [12, 'doc_rao', 135, 'booked', 'clinic', 'online'],
+    [22, 'doc_rao', 165, 'booked', 'clinic', 'reception'],
+    [23, 'doc_mehta', 75, 'booked', 'clinic', 'online'],
+    [16, 'doc_mehta', 105, 'booked', 'video', 'online'],
+    [13, 'doc_joshi', -40, 'completed', 'clinic', 'online'],
+    [7, 'doc_joshi', -10, 'checked_in', 'clinic', 'online'],
+    [15, 'doc_joshi', 20, 'booked', 'clinic', 'online'],
+    [20, 'doc_pillai', -20, 'checked_in', 'clinic', 'walk_in'],
+    [24, 'doc_pillai', 40, 'booked', 'clinic', 'online'],
+    [17, 'doc_pillai', 90, 'booked', 'clinic', 'reception'],
+    [19, 'doc_hegde', 15, 'booked', 'video', 'online'],
+    [18, 'doc_hegde', 60, 'cancelled', 'clinic', 'online'],
   ]
   todayPlan
     .slice()
@@ -633,13 +975,17 @@ export function createSeed(): Db {
   // A spread of past 30 days of completed appointments, for the reports dashboard.
   for (let d = 1; d <= 30; d++) {
     const day = addDays(today, -d)
-    const count = 3 + ((d * 7) % 5)
+    const count = 4 + ((d * 7) % 5)
     for (let k = 0; k < count; k++) {
-      const doctorId = k % 3 === 2 ? 'doc_mehta' : 'doc_rao'
+      const doctorId = (['doc_rao', 'doc_mehta', 'doc_rao', 'doc_joshi', 'doc_pillai', 'doc_hegde'] as const)[
+        (d + k) % 6
+      ]!
       const doc = doctors.find((x) => x.id === doctorId)!
       const type = k % 4 === 3 ? 'video' : 'clinic'
       const pi = (d + k) % patients.length
-      const start = new Date(`${day}T${String(9 + k).padStart(2, '0')}:30:00+05:30`)
+      const start = new Date(
+        `${day}T${String(k < 5 ? 9 + k : 12 + k).padStart(2, '0')}:${k % 2 ? '15' : '30'}:00+05:30`,
+      )
       const noShow = (d + k) % 11 === 0
       const fee = type === 'video' ? doc.feeVideo : doc.feeClinic
       const aid = `apt_r${d}_${k}`
@@ -658,6 +1004,23 @@ export function createSeed(): Db {
         fee,
         createdAt: start.toISOString(),
       })
+      const online = k % 2 === 1
+      if (online && (d + k) % 9 === 0)
+        // A declined attempt before the successful one, as real gateways produce.
+        payments.push({
+          id: `pay_rf${d}_${k}`,
+          clinicId,
+          appointmentId: aid,
+          patientId: patients[pi]!.id,
+          amount: fee,
+          method: 'card',
+          status: 'failed',
+          refundStatus: 'none',
+          refundedAmount: 0,
+          gatewayRef: `pay_TEST${7000 + d * 10 + k}`,
+          createdAt: new Date(start.getTime() - 86400_000 - 5 * 60_000).toISOString(),
+        })
+      const refund = (d + k) % 13 === 0 ? 'full' : (d + k) % 17 === 0 ? 'partial' : 'none'
       if (!noShow)
         payments.push({
           id: `pay_r${d}_${k}`,
@@ -665,11 +1028,16 @@ export function createSeed(): Db {
           appointmentId: aid,
           patientId: patients[pi]!.id,
           amount: fee,
-          method: k % 2 ? 'upi' : 'cash',
+          method: online
+            ? ((['upi', 'card', 'upi', 'netbanking'] as const)[d % 4] ?? 'upi')
+            : k % 4 === 0
+              ? 'cash'
+              : 'upi',
           status: 'captured',
-          refundStatus: 'none',
-          refundedAmount: 0,
-          createdAt: start.toISOString(),
+          refundStatus: refund,
+          refundedAmount: refund === 'full' ? fee : refund === 'partial' ? fee / 2 : 0,
+          gatewayRef: online ? `pay_TEST${5000 + d * 10 + k}` : undefined,
+          createdAt: (online ? new Date(start.getTime() - 86400_000) : start).toISOString(),
         })
     }
   }
@@ -730,9 +1098,356 @@ export function createSeed(): Db {
       ],
       advice: 'Steam inhalation, warm fluids.',
     },
+    {
+      id: 'tpl_htn',
+      doctorId: 'doc_rao',
+      name: 'Hypertension, new',
+      items: [{ medicine: 'Amlodipine 5 mg', dose: '1-0-0', timing: 'after_food', days: 30 }],
+      advice: 'Less than 5 g salt a day. Check BP twice a week and bring the readings.',
+    },
+    {
+      id: 'tpl_dm',
+      doctorId: 'doc_rao',
+      name: 'Type 2 diabetes, new',
+      items: [
+        { medicine: 'Metformin 500 mg', dose: '1-0-1', timing: 'after_food', days: 30 },
+        { medicine: 'Vitamin B12 1500 mcg', dose: '0-1-0', timing: 'after_food', days: 30 },
+      ],
+      advice: 'No sweets or sugary drinks. Walk 30 minutes daily. HbA1c after 3 months.',
+    },
+    {
+      id: 'tpl_age',
+      doctorId: 'doc_rao',
+      name: 'Acute gastroenteritis',
+      items: [
+        {
+          medicine: 'ORS 21 g',
+          dose: 'SOS',
+          timing: 'any',
+          days: 3,
+          instructions: 'After every loose stool',
+        },
+        {
+          medicine: 'Ondansetron 4 mg',
+          dose: 'SOS',
+          timing: 'before_food',
+          days: 3,
+          instructions: 'If vomiting',
+        },
+        { medicine: 'Racecadotril 100 mg', dose: '1-1-1', timing: 'before_food', days: 3 },
+      ],
+      advice:
+        'Home food, curd rice, coconut water. Come back if there is blood in stool or no urine for 6 hours.',
+    },
+    {
+      id: 'tpl_child_fever',
+      doctorId: 'doc_mehta',
+      name: 'Child fever',
+      items: [
+        {
+          medicine: 'Paracetamol syrup 250 mg/5 ml',
+          dose: 'SOS',
+          timing: 'after_food',
+          days: 3,
+          instructions: '15 mg/kg, at least 6 hours apart',
+        },
+      ],
+      advice: 'Sponge with tap water. Watch for fits, rash or drowsiness.',
+    },
+    {
+      id: 'tpl_rhinitis',
+      doctorId: 'doc_mehta',
+      name: 'Allergic rhinitis (child)',
+      items: [
+        { medicine: 'Montelukast 4 mg', dose: '0-0-1', timing: 'after_food', days: 14 },
+        {
+          medicine: 'Fluticasone nasal spray 50 mcg',
+          dose: '1-0-0',
+          timing: 'any',
+          days: 30,
+          instructions: '1 puff each nostril',
+        },
+      ],
+      advice: 'Wash pillow covers weekly in hot water. Avoid soft toys in bed.',
+    },
+    {
+      id: 'tpl_anc',
+      doctorId: 'doc_joshi',
+      name: 'Antenatal, second trimester',
+      items: [
+        { medicine: 'Ferrous ascorbate 100 mg', dose: '0-1-0', timing: 'after_food', days: 30 },
+        { medicine: 'Calcium + Vitamin D3 500 mg', dose: '1-0-1', timing: 'after_food', days: 30 },
+      ],
+      advice: 'Iron and calcium 2 hours apart. Report bleeding, leaking or reduced baby movements at once.',
+    },
+    {
+      id: 'tpl_lbp',
+      doctorId: 'doc_pillai',
+      name: 'Low back pain',
+      items: [
+        { medicine: 'Aceclofenac 100 mg + Paracetamol 325 mg', dose: '1-0-1', timing: 'after_food', days: 5 },
+        { medicine: 'Thiocolchicoside 4 mg', dose: '1-0-1', timing: 'after_food', days: 5 },
+        { medicine: 'Pantoprazole 40 mg', dose: '1-0-0', timing: 'empty_stomach', days: 5 },
+      ],
+      advice:
+        'Hot fomentation. Avoid lifting weights and forward bending for 2 weeks. Back exercises as shown.',
+    },
+    {
+      id: 'tpl_acne',
+      doctorId: 'doc_hegde',
+      name: 'Acne, mild to moderate',
+      items: [
+        {
+          medicine: 'Adapalene 0.1% gel',
+          dose: '0-0-1',
+          timing: 'any',
+          days: 60,
+          instructions: 'Pea-sized amount at night',
+        },
+        { medicine: 'Clindamycin 1% gel', dose: '1-0-0', timing: 'any', days: 30 },
+      ],
+      advice: 'Gentle face wash twice a day. Do not squeeze pimples. Use sunscreen.',
+    },
   ]
 
-  const notifications: NotificationRow[] = []
+  // Lab reports and scans on patient records (the files are drawn on demand by the mock storage).
+  const att = (
+    i: number,
+    pi: number,
+    name: string,
+    kind: Attachment['kind'],
+    daysAgo: number,
+    by: Attachment['uploadedBy'] = 'staff',
+  ): Attachment => ({
+    id: `att_s${i}`,
+    clinicId,
+    patientId: patients[pi]!.id,
+    visitId: null,
+    fileId: `file_seed_${i}`,
+    name,
+    mime: 'image/svg+xml',
+    size: 38_000 + i * 2_150,
+    kind,
+    uploadedBy: by,
+    createdAt: new Date(now.getTime() - daysAgo * 86400_000).toISOString(),
+  })
+  const attachments: Attachment[] = [
+    att(1, 0, 'Thyroid profile (TSH, T3, T4)', 'blood_test', 88),
+    att(2, 0, 'Complete blood count', 'blood_test', 20, 'patient'),
+    att(3, 2, 'HbA1c and fasting sugar', 'blood_test', 15),
+    att(4, 2, 'Lipid profile', 'blood_test', 15),
+    att(5, 5, 'X-ray both knees (standing)', 'x_ray', 44),
+    att(6, 10, 'Chest X-ray PA view', 'x_ray', 7),
+    att(7, 18, 'ECG 12-lead', 'ecg', 33),
+    att(8, 15, 'Anomaly scan (USG) 20 weeks', 'scan', 30, 'patient'),
+    att(9, 13, 'Haemoglobin and iron studies', 'blood_test', 29),
+    att(10, 14, 'Kidney function test', 'blood_test', 40),
+    att(11, 17, 'DEXA scan', 'scan', 56),
+    att(12, 20, 'RA factor and anti-CCP', 'blood_test', 17, 'patient'),
+    att(13, 23, 'Glucose log (2 weeks)', 'other', 12, 'patient'),
+  ]
+
+  // Leave history and upcoming leave.
+  const leaves: Leave[] = [
+    {
+      id: 'lv_1',
+      doctorId: 'doc_rao',
+      from: addDays(today, -40),
+      to: addDays(today, -38),
+      reason: 'Medical conference, Chennai',
+    },
+    {
+      id: 'lv_2',
+      doctorId: 'doc_rao',
+      from: addDays(today, 18),
+      to: addDays(today, 19),
+      reason: 'Family function',
+    },
+    {
+      id: 'lv_3',
+      doctorId: 'doc_mehta',
+      from: addDays(today, -25),
+      to: addDays(today, -25),
+      reason: 'Personal',
+    },
+    {
+      id: 'lv_4',
+      doctorId: 'doc_mehta',
+      from: addDays(today, 9),
+      to: addDays(today, 9),
+      reason: 'IAP vaccination workshop',
+    },
+    {
+      id: 'lv_5',
+      doctorId: 'doc_joshi',
+      from: addDays(today, -12),
+      to: addDays(today, -10),
+      reason: 'Unwell',
+    },
+    {
+      id: 'lv_6',
+      doctorId: 'doc_joshi',
+      from: addDays(today, 25),
+      to: addDays(today, 29),
+      reason: 'Annual vacation',
+    },
+    {
+      id: 'lv_7',
+      doctorId: 'doc_pillai',
+      from: addDays(today, -60),
+      to: addDays(today, -56),
+      reason: 'Arthroscopy training, Mumbai',
+    },
+    {
+      id: 'lv_8',
+      doctorId: 'doc_pillai',
+      from: addDays(today, 5),
+      to: addDays(today, 5),
+      reason: 'Surgery list at partner hospital',
+    },
+    {
+      id: 'lv_9',
+      doctorId: 'doc_hegde',
+      from: addDays(today, -8),
+      to: addDays(today, -8),
+      reason: 'Personal',
+    },
+    {
+      id: 'lv_10',
+      doctorId: 'doc_hegde',
+      from: addDays(today, 14),
+      to: addDays(today, 15),
+      reason: 'Dermatology conference, Goa',
+    },
+  ]
+
+  // Messages the clinic "sent" before today, so the Message inbox isn't empty on first open.
+  const ago = (min: number) => new Date(now.getTime() - min * 60_000).toISOString()
+  const portal = `${typeof location === 'undefined' ? '' : location.origin}/me`
+  const notifications = (
+    [
+      {
+        id: 'ntf_s1',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000001',
+        template: 'reminder_1h',
+        text: 'Reminder: your video consultation with Dr. Ananya Rao at Sunrise Family Clinic is in about an hour.',
+        status: 'delivered',
+        createdAt: ago(50),
+      },
+      {
+        id: 'ntf_s2',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000013',
+        template: 'prescription_ready',
+        text: `Your prescription from Sunrise Family Clinic is ready. View or download it in your patient portal: ${portal}`,
+        status: 'delivered',
+        createdAt: ago(35),
+      },
+      {
+        id: 'ntf_s3',
+        clinicId,
+        channel: 'sms',
+        recipient: '+919800000020',
+        template: 'walk_in_token',
+        text: 'Sunrise Family Clinic: your token is 1 for Dr. Suresh Pillai. Please wait in the lobby.',
+        status: 'delivered',
+        createdAt: ago(25),
+      },
+      {
+        id: 'ntf_s4',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000018',
+        template: 'booking_cancelled',
+        text: 'Cancelled: Mohammed Rafiq with Dr. Divya Hegde today. A full refund of ₹600 has been started and reaches your account in 5–7 working days.',
+        status: 'delivered',
+        createdAt: ago(180),
+      },
+      {
+        id: 'ntf_s5',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000015',
+        template: 'reminder_24h',
+        text: 'Reminder: your appointment at Sunrise Family Clinic is tomorrow.',
+        status: 'delivered',
+        createdAt: ago(60 * 20),
+      },
+      {
+        id: 'ntf_s6',
+        clinicId,
+        channel: 'email',
+        recipient: 'divya.hegde@sunrise.example',
+        template: 'staff_invite',
+        text: 'Priya Sharma invited you to join Sunrise Family Clinic on MediSync as a doctor. The invite link expires in 7 days.',
+        status: 'delivered',
+        createdAt: ago(60 * 26),
+      },
+      {
+        id: 'ntf_s7',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000019',
+        template: 'booking_confirmed',
+        text: 'Booked: Priyanka Chatterjee with Dr. Divya Hegde (video). Paid ₹500. Join from your patient portal.',
+        status: 'delivered',
+        createdAt: ago(60 * 30),
+      },
+      {
+        id: 'ntf_s8',
+        clinicId,
+        channel: 'sms',
+        recipient: '+919800000021',
+        template: 'booking_confirmed',
+        text: 'Booked: Gopal Krishnan with Dr. Ananya Rao. Address: 12, 4th Cross, Indiranagar, Bengaluru.',
+        status: 'failed',
+        createdAt: ago(60 * 32),
+      },
+      {
+        id: 'ntf_s9',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000021',
+        template: 'booking_confirmed',
+        text: 'Booked: Gopal Krishnan with Dr. Ananya Rao. Address: 12, 4th Cross, Indiranagar, Bengaluru.',
+        status: 'delivered',
+        createdAt: ago(60 * 32 - 2),
+      },
+      {
+        id: 'ntf_s10',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000022',
+        template: 'follow_up_scheduled',
+        text: 'Dr. Vikram Mehta has asked Zara Sheikh to come back for a follow-up. Book a slot: Sunrise Family Clinic booking page.',
+        status: 'delivered',
+        createdAt: ago(60 * 24 * 12),
+      },
+      {
+        id: 'ntf_s11',
+        clinicId,
+        channel: 'whatsapp',
+        recipient: '+919800000004',
+        template: 'refund_issued',
+        text: 'Refund of ₹500 for your appointment at Sunrise Family Clinic has been issued.',
+        status: 'delivered',
+        createdAt: ago(60 * 24 * 13),
+      },
+      {
+        id: 'ntf_s12',
+        clinicId,
+        channel: 'email',
+        recipient: 'rohan.gupta@mail.example',
+        template: 'prescription_ready',
+        text: `Your prescription from Sunrise Family Clinic is ready. View or download it in your patient portal: ${portal}`,
+        status: 'delivered',
+        createdAt: ago(60 * 24 * 14),
+      },
+    ] satisfies NotificationRow[]
+  ).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) as NotificationRow[]
 
   return {
     version: DB_VERSION,
@@ -769,6 +1484,59 @@ export function createSeed(): Db {
           renewsAt: addDays(today, -2),
         },
       },
+      ...(
+        [
+          ['cln_shanti', 'shanti-kids', "Shanti Children's Clinic", 'Chennai', 'multi', 'active', 15, 95],
+          ['cln_healwell', 'healwell', 'Healwell Polyclinic', 'New Delhi', 'clinic', 'active', 5, 210],
+          ['cln_riverside', 'riverside-ortho', 'Riverside Ortho Care', 'Nashik', 'solo', 'active', 1, 160],
+          [
+            'cln_greenvalley',
+            'green-valley-dental',
+            'Green Valley Dental',
+            'Mysuru',
+            'trial',
+            'trialing',
+            1,
+            9,
+          ],
+          ['cln_nirmal', 'nirmal-eye', 'Nirmal Eye Centre', 'Ahmedabad', 'clinic', 'active', 5, 300],
+          ['cln_harbour', 'harbour-heart', 'Harbour Heart Clinic', 'Kochi', 'multi', 'active', 15, 75],
+          ['cln_ganga', 'ganga-women', "Ganga Women's Clinic", 'Lucknow', 'clinic', 'payment_failed', 5, 140],
+          [
+            'cln_sunshine',
+            'sunshine-physio',
+            'Sunshine Physio & Rehab',
+            'Jaipur',
+            'solo',
+            'read_only',
+            1,
+            400,
+          ],
+        ] as const
+      ).map(([cid, slug, name, city, plan, status, doctorLimit, age]) => ({
+        ...clinic,
+        id: cid,
+        slug,
+        name,
+        city,
+        address: 'Main Road',
+        phone: '+91' + (8000000000 + age * 1_234_567).toString().slice(0, 10),
+        email: `contact@${slug}.example`,
+        about: '',
+        createdAt: new Date(now.getTime() - age * 86400_000).toISOString(),
+        plan: {
+          plan,
+          status,
+          doctorLimit,
+          trialEndsAt: status === 'trialing' ? addDays(today, 14 - age) : null,
+          renewsAt:
+            status === 'trialing'
+              ? null
+              : status === 'payment_failed'
+                ? addDays(today, -3)
+                : addDays(today, (age * 7) % 30),
+        },
+      })),
     ],
     users,
     doctors: [
@@ -789,19 +1557,83 @@ export function createSeed(): Db {
         name: 'Dr. Sameer Ali',
         specialty: 'Radiologist',
       },
+      ...(
+        [
+          ['doc_shanti1', 'cln_shanti', 'Dr. Lakshmi Venkatesh', 'Paediatrician'],
+          ['doc_shanti2', 'cln_shanti', 'Dr. Karthik Raman', 'Neonatologist'],
+          ['doc_healwell1', 'cln_healwell', 'Dr. Rajiv Malhotra', 'General Physician'],
+          ['doc_healwell2', 'cln_healwell', 'Dr. Swati Arora', 'ENT Specialist'],
+          ['doc_river1', 'cln_riverside', 'Dr. Prakash Patil', 'Orthopaedic Surgeon'],
+          ['doc_green1', 'cln_greenvalley', 'Dr. Shreya Gowda', 'Dentist'],
+          ['doc_nirmal1', 'cln_nirmal', 'Dr. Hemant Shah', 'Ophthalmologist'],
+          ['doc_harbour1', 'cln_harbour', 'Dr. Joseph Varghese', 'Cardiologist'],
+          ['doc_harbour2', 'cln_harbour', 'Dr. Asha Thomas', 'Cardiologist'],
+          ['doc_ganga1', 'cln_ganga', 'Dr. Ritu Srivastava', 'Gynaecologist'],
+          ['doc_sun1', 'cln_sunshine', 'Dr. Manish Sharma', 'Physiotherapist'],
+        ] as const
+      ).map(([did, cid, name, specialty]) => ({
+        ...doctors[0]!,
+        id: did,
+        clinicId: cid,
+        userId: null,
+        name,
+        specialty,
+      })),
     ],
     schedules: {
       doc_rao: defaultWeek(15),
       doc_mehta: defaultWeek(15),
+      doc_joshi: week(
+        [1, 2, 3, 4, 5, 6],
+        [
+          ['10:00', '14:00', 'both'],
+          ['17:00', '20:00', 'clinic'],
+        ],
+        20,
+      ),
+      doc_pillai: week(
+        [1, 2, 3, 4, 5, 6],
+        [
+          ['09:00', '13:00', 'clinic'],
+          ['17:00', '21:00', 'both'],
+        ],
+        15,
+      ),
+      doc_hegde: [
+        ...week(
+          [1, 2, 3, 4, 5, 6],
+          [
+            ['11:00', '14:00', 'clinic'],
+            ['16:00', '21:00', 'both'],
+          ],
+          15,
+        ),
+        ...week([0], [['18:00', '20:00', 'video']], 15),
+      ],
+      ...Object.fromEntries(
+        [
+          'doc_shanti1',
+          'doc_shanti2',
+          'doc_healwell1',
+          'doc_healwell2',
+          'doc_river1',
+          'doc_green1',
+          'doc_nirmal1',
+          'doc_harbour1',
+          'doc_harbour2',
+          'doc_ganga1',
+          'doc_sun1',
+        ].map((d) => [d, defaultWeek(15)]),
+      ),
       doc_lotus: defaultWeek(20),
       doc_care1: defaultWeek(15),
     },
-    leaves: [],
+    leaves,
     patients,
     appointments,
     visits,
     prescriptions,
-    attachments: [],
+    attachments,
     payments,
     notifications,
     medicines,
