@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { AppointmentWithRefs } from '@/shared/api/types'
-import { useAppointmentAction, useDoctors, useAppointments } from '@/shared/api/queries'
+import { useAppointmentAction, useDoctors, useAppointments, useSchedules } from '@/shared/api/queries'
 import { toastError } from '@/shared/api/client'
 import { useCan } from '@/shared/hooks/useCan'
 import { addDays, clinicDay, cn, fmtDateTime, formatMoney, istInstant } from '@/shared/lib/utils'
@@ -97,7 +97,8 @@ export function CalendarPage() {
       },
     })
   }
-  const onClick = (arg: EventClickArg) => setSelected(arg.event.extendedProps.a as AppointmentWithRefs)
+  const onClick = (arg: EventClickArg) =>
+    arg.event.extendedProps.a && setSelected(arg.event.extendedProps.a as AppointmentWithRefs)
   const onDrop = (arg: EventDropArg) => {
     const start = fromWall(arg.event.start!)
     if (new Date(start).getTime() < Date.now()) {
@@ -107,7 +108,31 @@ export function CalendarPage() {
     setDrop({ a: arg.event.extendedProps.a as AppointmentWithRefs, start, revert: arg.revert })
   }
   const visibleDoctors = (doctors.data ?? []).filter(
-    (d) => activeDoctorId === 'all' || d.id === activeDoctorId,
+    (d) => d.active && (activeDoctorId === 'all' || d.id === activeDoctorId),
+  )
+  const hours = useSchedules(visibleDoctors.map((d) => d.id))
+  // Shade time outside working hours (any visible doctor), and mark leave when one doctor is shown.
+  const businessHours = useMemo(
+    () =>
+      Object.values(hours).flatMap((h) =>
+        h.blocks.map((b) => ({ daysOfWeek: [b.weekday], startTime: b.start, endTime: b.end })),
+      ),
+    [hours],
+  )
+  const leaveEvents = useMemo(
+    () =>
+      visibleDoctors.length === 1
+        ? (hours[visibleDoctors[0]!.id]?.leaves ?? []).map((l) => ({
+            id: `leave_${l.id}`,
+            start: `${l.from}T00:00:00`,
+            end: `${addDays(l.to, 1)}T00:00:00`,
+            display: 'background',
+            title: `On leave${l.reason ? ` · ${l.reason}` : ''}`,
+            backgroundColor: 'var(--color-danger-soft)',
+            classNames: ['ms-leave'],
+          }))
+        : [],
+    [hours, visibleDoctors],
   )
 
   const s = selected
@@ -216,6 +241,7 @@ export function CalendarPage() {
             day={colDay}
             doctors={visibleDoctors}
             appointments={colAppts.data ?? []}
+            hours={hours}
             onPick={setSelected}
             onEmpty={
               can('appointment.manage')
@@ -253,7 +279,8 @@ export function CalendarPage() {
             selectable
             selectMirror
             firstDay={1}
-            events={events}
+            events={[...events, ...leaveEvents]}
+            businessHours={businessHours.length ? businessHours : false}
             datesSet={onDates}
             select={onSelect}
             eventClick={onClick}

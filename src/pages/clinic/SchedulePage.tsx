@@ -1,198 +1,134 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { toast } from 'sonner'
-import { CalendarOff, Trash2 } from 'lucide-react'
-import type { AppointmentWithRefs } from '@/shared/api/types'
-import { useAddLeave, useDeleteLeave, useDoctors, useSchedule } from '@/shared/api/queries'
-import { toastError } from '@/shared/api/client'
+import { Eye } from 'lucide-react'
+import type { Doctor } from '@/shared/api/types'
+import { useDoctors, useSchedule } from '@/shared/api/queries'
 import { useCan } from '@/shared/hooks/useCan'
-import { clinicDay, fmtDate, fmtDateTime } from '@/shared/lib/utils'
+import { clinicDay, cn } from '@/shared/lib/utils'
 import { useStaffSession } from '@/shared/stores/session'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Field,
-  Input,
-  NativeSelect,
-} from '@/shared/ui/primitives'
-import { Dialog, DialogContent } from '@/shared/ui/overlays'
+import { usePrefs } from '@/shared/stores/prefs'
+import { Badge, Card, CardContent, CardHeader, CardTitle, Skeleton } from '@/shared/ui/primitives'
 import { EmptyState, ErrorState, PageHeader } from '@/shared/ui/domain'
 import { usePageTitle } from '@/features/auth/session'
 import { WeeklyScheduleEditor } from '@/features/schedule/WeeklyScheduleEditor'
-import { DatePicker } from '@/shared/ui/DateTimePicker'
+import { LeavePanel } from '@/features/schedule/LeavePanel'
+import { fmtHours, leaveOn, weekStats } from '@/features/schedule/scheduleMath'
 
-/** FE-008: weekly hours per doctor, plus leave with a preview of the appointments it affects. */
+/** FE-008: weekly hours and time off, one doctor at a time. */
 export function SchedulePage() {
-  usePageTitle('Schedule')
+  usePageTitle('Schedules')
   const can = useCan()
   const me = useStaffSession((s) => s.user)
   const { doctorId } = useParams()
   const nav = useNavigate()
   const doctors = useDoctors()
-  const active = doctorId ?? me?.doctorId ?? doctors.data?.find((d) => d.active)?.id
+  const pref = usePrefs((s) => s.activeDoctorId)
+  const setPref = usePrefs((s) => s.setActiveDoctor)
+  const list = doctors.data?.filter((d) => d.active) ?? []
+  const fromPref = pref !== 'all' && list.some((d) => d.id === pref) ? pref : undefined
+  const active = doctorId ?? fromPref ?? me?.doctorId ?? list[0]?.id
+  const doctor = list.find((d) => d.id === active)
   const canManage = can('schedule.manage') || (!!me?.doctorId && me.doctorId === active)
+  // Keep the rest of the app (queue, calendar) on the doctor picked here.
+  useEffect(() => {
+    if (doctorId && doctorId !== pref) setPref(doctorId)
+  }, [doctorId, pref, setPref])
+
   if (doctors.error) return <ErrorState message="Could not load doctors." onRetry={() => doctors.refetch()} />
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <PageHeader
-        title="Schedule"
-        description="Set weekly hours. Patients can only book inside these hours."
-        actions={
-          <NativeSelect
-            className="w-56"
-            value={active ?? ''}
-            onChange={(e) => nav(`/clinic/schedule/${e.target.value}`)}
-            aria-label="Doctor"
-          >
-            {doctors.data
-              ?.filter((d) => d.active)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-          </NativeSelect>
-        }
+        title="Schedules"
+        description="Weekly hours and time off. Patients can only book inside these hours."
       />
-      {!active ? (
-        <EmptyState title="No doctors yet" description="Add a doctor in Staff first." />
-      ) : !canManage ? (
-        <ErrorState message="You don't have permission to change this schedule." />
+      {doctors.isLoading ? (
+        <Skeleton className="h-20" />
+      ) : !doctor ? (
+        <EmptyState title="No doctors yet" description="Add a doctor in Staff & doctors first." />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-          <Card>
-            <CardContent className="pt-5">
-              <WeeklyScheduleEditor
-                key={active}
-                doctorId={active}
-                onSaved={() => toast.success('Schedule saved')}
-              />
-            </CardContent>
-          </Card>
-          <Leaves doctorId={active} />
-        </div>
+        <>
+          {list.length > 1 && (
+            <div
+              role="tablist"
+              aria-label="Doctor"
+              className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+            >
+              {list.map((d) => (
+                <DoctorTab
+                  key={d.id}
+                  d={d}
+                  selected={d.id === active}
+                  onSelect={() => nav(`/clinic/schedule/${d.id}`)}
+                />
+              ))}
+            </div>
+          )}
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <Card>
+              <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+                <span
+                  className="size-3 shrink-0 rounded-full"
+                  style={{ background: doctor.color }}
+                  aria-hidden
+                />
+                <CardTitle className="mr-auto">Weekly hours · {doctor.name}</CardTitle>
+                {!canManage && (
+                  <Badge variant="muted">
+                    <Eye className="size-3" /> View only
+                  </Badge>
+                )}
+              </CardHeader>
+              <CardContent>
+                <WeeklyScheduleEditor key={doctor.id} doctorId={doctor.id} readOnly={!canManage} />
+              </CardContent>
+            </Card>
+            <LeavePanel key={doctor.id} doctorId={doctor.id} canEdit={canManage} />
+          </div>
+        </>
       )}
     </div>
   )
 }
 
-function Leaves({ doctorId }: { doctorId: string }) {
-  const q = useSchedule(doctorId)
-  const add = useAddLeave(doctorId)
-  const del = useDeleteLeave(doctorId)
-  const [open, setOpen] = useState(false)
-  const [from, setFrom] = useState(clinicDay())
-  const [to, setTo] = useState(clinicDay())
-  const [reason, setReason] = useState('')
-  const [affected, setAffected] = useState<AppointmentWithRefs[] | null>(null)
-
-  const preview = () =>
-    add.mutate(
-      { from, to, reason, preview: true },
-      { onSuccess: (r) => setAffected(r.affected), onError: toastError },
-    )
-  const save = () =>
-    add.mutate(
-      { from, to, reason },
-      {
-        onSuccess: (r) => {
-          toast.success(
-            r.affected.length
-              ? `Leave added. ${r.affected.length} appointment(s) need rescheduling in the calendar.`
-              : 'Leave added',
-          )
-          setOpen(false)
-          setAffected(null)
-          setReason('')
-        },
-        onError: toastError,
-      },
-    )
-  const leaves = (q.data?.leaves ?? []).filter((l) => l.to >= clinicDay())
+function DoctorTab({ d, selected, onSelect }: { d: Doctor; selected: boolean; onSelect: () => void }) {
+  const q = useSchedule(d.id)
+  const stats = weekStats(q.data?.blocks ?? [])
+  const away = leaveOn(q.data?.leaves ?? [], clinicDay())
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>Leave</CardTitle>
-        <Button size="sm" variant="outline" onClick={() => (setOpen(true), setAffected(null))}>
-          <CalendarOff /> Add leave
-        </Button>
-      </CardHeader>
-      <CardContent className="grid gap-2">
-        {leaves.length === 0 && <p className="text-sm text-muted-foreground">No upcoming leave.</p>}
-        {leaves.map((l) => (
-          <div key={l.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
-            <span>
-              {fmtDate(l.from)}
-              {l.to !== l.from && ` – ${fmtDate(l.to)}`}
-              {l.reason && <span className="text-muted-foreground"> · {l.reason}</span>}
-            </span>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label="Remove leave"
-              onClick={() => del.mutate(l.id, { onError: toastError })}
-            >
-              <Trash2 />
-            </Button>
-          </div>
-        ))}
-      </CardContent>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent title="Add leave" description="No new bookings will be possible on these days.">
-          <div className="grid gap-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From">
-                <DatePicker
-                  value={from}
-                  min={clinicDay()}
-                  aria-label="Leave from"
-                  onChange={(d) => (setFrom(d), setAffected(null), d > to && setTo(d))}
-                />
-              </Field>
-              <Field label="To">
-                <DatePicker
-                  value={to}
-                  min={from}
-                  aria-label="Leave to"
-                  onChange={(d) => (setTo(d), setAffected(null))}
-                />
-              </Field>
-            </div>
-            <Field label="Reason (optional, internal)">
-              <Input value={reason} onChange={(e) => setReason(e.target.value)} />
-            </Field>
-            {affected === null ? (
-              <Button onClick={preview} loading={add.isPending}>
-                Check affected appointments
-              </Button>
-            ) : (
-              <>
-                {affected.length ? (
-                  <div className="grid gap-1 rounded-lg bg-warning-soft p-3 text-sm">
-                    <b>{affected.length} booked appointment(s) fall on these days:</b>
-                    {affected.map((a) => (
-                      <span key={a.id}>
-                        {fmtDateTime(a.start)} · {a.patient.name}
-                      </span>
-                    ))}
-                    <span className="text-muted-foreground">
-                      They stay booked. Reschedule or cancel them from the calendar after saving.
-                    </span>
-                  </div>
-                ) : (
-                  <p className="text-sm text-success">No appointments are affected.</p>
-                )}
-                <Button onClick={save} loading={add.isPending}>
-                  Save leave
-                </Button>
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-    </Card>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onSelect}
+      className={cn(
+        'flex min-w-52 shrink-0 cursor-pointer items-center gap-3 rounded-lg border bg-surface px-3 py-2.5 text-left transition-colors hover:border-primary/50',
+        selected && 'border-primary bg-primary-soft/60 shadow-sm',
+      )}
+    >
+      <span
+        className="grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
+        style={{ background: d.color }}
+        aria-hidden
+      >
+        {d.name
+          .replace(/^Dr\.\s*/, '')
+          .split(' ')
+          .map((w) => w[0])
+          .slice(0, 2)
+          .join('')}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium">{d.name}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {d.specialty}
+          {q.data && ` · ${fmtHours(stats.hours)} h/wk`}
+        </span>
+      </span>
+      {away && (
+        <Badge variant="danger" className="ml-auto">
+          On leave
+        </Badge>
+      )}
+    </button>
   )
 }

@@ -1,5 +1,16 @@
 import * as React from 'react'
-import { AlertTriangle, Inbox, RefreshCw, Video, Building2 } from 'lucide-react'
+import {
+  AlertTriangle,
+  Building2,
+  CalendarX2,
+  Check,
+  Inbox,
+  Moon,
+  RefreshCw,
+  Sun,
+  Sunrise,
+  Video,
+} from 'lucide-react'
 import type { AppointmentStatus, AppointmentType, Gender, Slot } from '@/shared/api/types'
 import { cn, fmtTime, formatMoney, initials, maskPhone } from '@/shared/lib/utils'
 import { Badge, Button, Card, Skeleton } from './primitives'
@@ -224,63 +235,190 @@ export function SlotGrid({
   value,
   onChange,
   loading,
+  emptyAction,
 }: {
   slots: Slot[] | undefined
   value?: string | null
   onChange: (start: string) => void
   loading?: boolean
+  /** Shown when the day has no free time, e.g. a "next available day" button. */
+  emptyAction?: React.ReactNode
 }) {
   if (loading)
     return (
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton key={i} className="h-10" />
-        ))}
+      <div className="grid gap-2" aria-busy="true">
+        <Skeleton className="h-4 w-40" />
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <Skeleton key={i} className="h-10" />
+          ))}
+        </div>
       </div>
     )
-  if (!slots?.length)
-    return <EmptyState title="No slots on this day" description="Try another date." className="p-5" />
-  const groups: [string, Slot[]][] = [
-    ['Morning', slots.filter((s) => Number(fmtHour(s.start)) < 12)],
-    ['Afternoon', slots.filter((s) => Number(fmtHour(s.start)) >= 12 && Number(fmtHour(s.start)) < 17)],
-    ['Evening', slots.filter((s) => Number(fmtHour(s.start)) >= 17)],
+  const open = slots?.filter((s) => s.available) ?? []
+  if (!slots?.length || !open.length)
+    return (
+      <div className="grid justify-items-center gap-2 rounded-lg border border-dashed p-5 text-center">
+        <span className="grid size-9 place-items-center rounded-full bg-muted text-muted-foreground">
+          <CalendarX2 className="size-4" />
+        </span>
+        <p className="text-sm font-medium">
+          {slots?.length ? 'Fully booked on this day' : 'No open times on this day'}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {slots?.length ? 'Every slot is taken.' : 'The doctor is not available, or the day is over.'}
+        </p>
+        {emptyAction}
+      </div>
+    )
+  const len = Math.round((new Date(slots[0]!.end).getTime() - new Date(slots[0]!.start).getTime()) / 60_000)
+  const groups: [string, typeof Sunrise, Slot[]][] = [
+    ['Morning', Sunrise, slots.filter((s) => Number(fmtHour(s.start)) < 12)],
+    ['Afternoon', Sun, slots.filter((s) => Number(fmtHour(s.start)) >= 12 && Number(fmtHour(s.start)) < 17)],
+    ['Evening', Moon, slots.filter((s) => Number(fmtHour(s.start)) >= 17)],
   ]
   return (
-    <div className="grid gap-3" role="radiogroup" aria-label="Available time slots">
+    <div className="grid gap-4" role="radiogroup" aria-label="Available time slots">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          <b className="font-semibold text-foreground">{open.length}</b> open{' '}
+          {open.length === 1 ? 'time' : 'times'}
+          {len > 0 && ` · ${len}-minute appointments`}
+        </span>
+        {open.length < slots.length && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-3 rounded border border-dashed bg-muted" /> Booked
+          </span>
+        )}
+      </div>
       {groups
-        .filter(([, l]) => l.length)
-        .map(([label, list]) => (
-          <div key={label}>
-            <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {label}
+        .filter(([, , l]) => l.length)
+        .map(([label, Icon, list]) => {
+          const free = list.filter((s) => s.available).length
+          return (
+            <div key={label}>
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Icon className="size-3.5" />
+                <span className="uppercase tracking-wide">{label}</span>
+                <span className="font-normal">· {free ? `${free} open` : 'full'}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                {list.map((s) => {
+                  const selected = value === s.start
+                  return (
+                    <button
+                      key={s.start}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={`${fmtTime(s.start)}${s.available ? '' : ', booked'}`}
+                      title={s.available ? undefined : 'Already booked'}
+                      disabled={!s.available}
+                      onClick={() => onChange(s.start)}
+                      className={cn(
+                        'relative inline-flex h-10 items-center justify-center gap-1 rounded-lg border text-sm font-medium tabular-nums transition-[color,background-color,border-color,box-shadow,scale] duration-150',
+                        s.available
+                          ? 'cursor-pointer bg-surface hover:border-primary hover:bg-primary-soft/50 hover:text-primary active:scale-[0.97]'
+                          : 'cursor-not-allowed border-dashed bg-muted/50 text-muted-foreground/70',
+                        selected &&
+                          'border-primary bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground',
+                      )}
+                    >
+                      {selected && <Check className="size-3.5" />}
+                      {fmtTime(s.start)}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
-              {list.map((s) => (
-                <button
-                  key={s.start}
-                  type="button"
-                  role="radio"
-                  aria-checked={value === s.start}
-                  disabled={!s.available}
-                  onClick={() => onChange(s.start)}
-                  className={cn(
-                    'h-10 cursor-pointer rounded-md border text-sm font-medium tabular-nums transition-colors',
-                    s.available
-                      ? 'bg-surface hover:border-primary hover:text-primary'
-                      : 'cursor-not-allowed bg-muted text-muted-foreground/60 line-through',
-                    value === s.start &&
-                      'border-primary bg-primary text-primary-foreground hover:text-primary-foreground',
-                  )}
-                >
-                  {fmtTime(s.start)}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+          )
+        })}
     </div>
   )
 }
+
+export type DayNote = { label: string; tone: 'off' | 'leave' | 'info' }
+
+/** A row of upcoming days to pick from, with "Today"/"Tomorrow", and off or leave days marked. */
+export function DayStrip({
+  days,
+  value,
+  onChange,
+  note,
+  label = 'Date',
+  className,
+}: {
+  days: string[]
+  value: string
+  onChange: (day: string) => void
+  note?: (day: string) => DayNote | undefined
+  label?: string
+  className?: string
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    ref.current
+      ?.querySelector('[aria-checked="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [value])
+  const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-IN', { ...o, timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
+  const today = days[0]
+  return (
+    <div
+      ref={ref}
+      className={cn('-mx-1 flex gap-2 overflow-x-auto px-1 py-1', className)}
+      role="radiogroup"
+      aria-label={label}
+    >
+      {days.map((d, i) => {
+        const n = note?.(d)
+        const blocked = n?.tone === 'off' || n?.tone === 'leave'
+        const selected = value === d
+        const top =
+          i === 0 && d === today && isClinicToday(d)
+            ? 'Today'
+            : i === 1 && isClinicToday(days[0]!)
+              ? 'Tomorrow'
+              : fmt(d, { weekday: 'short' })
+        return (
+          <button
+            key={d}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${n ? `, ${n.label}` : ''}`}
+            onClick={() => onChange(d)}
+            className={cn(
+              'flex min-w-[4.5rem] shrink-0 cursor-pointer flex-col items-center rounded-xl border bg-surface px-2 py-2 transition-[color,background-color,border-color,box-shadow]',
+              'hover:border-primary/60',
+              blocked && !selected && 'border-dashed bg-muted/40 text-muted-foreground',
+              selected && 'border-primary bg-primary text-primary-foreground shadow-sm hover:border-primary',
+            )}
+          >
+            <span className="text-[11px] font-medium">{top}</span>
+            <span className="text-lg leading-tight font-semibold tabular-nums">
+              {fmt(d, { day: 'numeric' })}
+            </span>
+            <span
+              className={cn('text-[11px]', n && !selected && n.tone === 'leave' && 'font-medium text-danger')}
+            >
+              {n ? n.label : fmt(d, { month: 'short' })}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+const isClinicToday = (d: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date()) === d
 
 function fmtHour(iso: string) {
   return new Intl.DateTimeFormat('en-GB', {

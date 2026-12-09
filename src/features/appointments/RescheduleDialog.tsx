@@ -4,9 +4,11 @@ import type { AppointmentWithRefs } from '@/shared/api/types'
 import { useAppointmentAction, useSlots } from '@/shared/api/queries'
 import { toastError } from '@/shared/api/client'
 import { clinicDay, fmtDateTime } from '@/shared/lib/utils'
-import { Button, Field } from '@/shared/ui/primitives'
+import { Button } from '@/shared/ui/primitives'
 import { Dialog, DialogContent } from '@/shared/ui/overlays'
-import { SlotGrid } from '@/shared/ui/domain'
+import { DayStrip, SlotGrid } from '@/shared/ui/domain'
+import { NextFreeButton, nextDays, useDayNotes } from '@/features/schedule/dayPicking'
+import { ArrowRight } from 'lucide-react'
 import { DatePicker } from '@/shared/ui/DateTimePicker'
 
 /** FE-009: move an appointment to another free slot of the same doctor. The patient is told on WhatsApp. */
@@ -23,6 +25,7 @@ export function RescheduleDialog({
   const [start, setStart] = useState<string | null>(null)
   const slots = useSlots(appt?.doctor.id, day, appt?.type)
   const action = useAppointmentAction()
+  const notes = useDayNotes(appt?.doctor.id)
   useEffect(() => {
     if (appt) {
       setDay(clinicDay(appt.start) < clinicDay() ? clinicDay() : clinicDay(appt.start))
@@ -40,18 +43,47 @@ export function RescheduleDialog({
       >
         {appt && (
           <div className="grid gap-4">
-            <Field label="New date">
-              <DatePicker value={day} min={clinicDay()} onChange={(d) => (setDay(d), setStart(null))} />
-            </Field>
-            <div className="grid gap-1.5">
-              <span className="text-sm font-medium">Free times</span>
-              <SlotGrid
-                slots={slots.data?.filter((s) => s.start !== appt.start)}
-                loading={slots.isLoading}
-                value={start}
-                onChange={setStart}
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">New date</span>
+                <DatePicker
+                  value={day}
+                  min={clinicDay()}
+                  onChange={(d) => (setDay(d), setStart(null))}
+                  aria-label="Pick another date"
+                  className="h-8 w-auto text-xs"
+                />
+              </div>
+              <DayStrip
+                days={nextDays(14)}
+                value={day}
+                onChange={(d) => (setDay(d), setStart(null))}
+                note={notes}
               />
             </div>
+            <SlotGrid
+              slots={slots.data?.filter((s) => s.start !== appt.start)}
+              loading={slots.isLoading}
+              value={start}
+              onChange={setStart}
+              emptyAction={
+                <NextFreeButton
+                  doctorId={appt.doctor.id}
+                  from={day}
+                  type={appt.type}
+                  onFound={(d, st) => (setDay(d), setStart(st))}
+                />
+              }
+            />
+            {start && (
+              <div className="flex items-center gap-2 rounded-lg bg-primary-soft px-3 py-2 text-sm text-primary">
+                <ArrowRight className="size-4" />
+                <span>
+                  <span className="text-muted-foreground line-through">{fmtDateTime(appt.start)}</span>{' '}
+                  <b>{fmtDateTime(start)}</b>
+                </span>
+              </div>
+            )}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => onOpenChange(false)}>
                 Keep current time

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Video } from 'lucide-react'
-import type { AppointmentWithRefs, Doctor } from '@/shared/api/types'
+import type { AppointmentWithRefs, Doctor, Leave, ScheduleBlock } from '@/shared/api/types'
+import { fmtHHmm } from '@/shared/ui/DateTimePicker'
+import { leaveOn, toMin } from '@/features/schedule/scheduleMath'
 import { clinicDay, cn, fmtTime } from '@/shared/lib/utils'
 import { STATUS_META } from '@/shared/ui/domain'
 
@@ -32,6 +34,7 @@ export function DoctorColumnsDay({
   appointments,
   onPick,
   onEmpty,
+  hours = {},
 }: {
   day: string
   doctors: Pick<Doctor, 'id' | 'name' | 'specialty' | 'color'>[]
@@ -39,7 +42,27 @@ export function DoctorColumnsDay({
   onPick: (a: AppointmentWithRefs) => void
   /** Click on an empty spot: doctor and the clinic-local time (HH:mm) rounded down to 15 minutes. */
   onEmpty?: (doctorId: string, hhmm: string) => void
+  /** Weekly hours and leave per doctor: time outside working hours is shaded, leave days are marked. */
+  hours?: Record<string, { blocks: ScheduleBlock[]; leaves: Leave[] }>
 }) {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
+  const dayInfo = (id: string) => {
+    const h = hours[id]
+    if (!h) return null
+    const blocks = h.blocks
+      .filter((b) => b.weekday === weekday)
+      .sort((a, b) => a.start.localeCompare(b.start))
+    // Closed stretches between the grid's start and end, in grid minutes.
+    const closed: [number, number][] = []
+    let cursor = 0
+    for (const b of blocks) {
+      const s = toMin(b.start) - START_H * 60
+      if (s > cursor) closed.push([cursor, s])
+      cursor = Math.max(cursor, toMin(b.end) - START_H * 60)
+    }
+    if (cursor < (END_H - START_H) * 60) closed.push([cursor, (END_H - START_H) * 60])
+    return { blocks, closed, leave: leaveOn(h.leaves, day) }
+  }
   const scroller = useRef<HTMLDivElement>(null)
   const totalMin = (END_H - START_H) * 60
   const isToday = day === clinicDay()
@@ -81,6 +104,7 @@ export function DoctorColumnsDay({
                 {appointments.filter((a) => a.doctor.id === d.id && a.status !== 'cancelled').length}{' '}
                 appointments
               </div>
+              <DayHours info={dayInfo(d.id)} />
             </div>
           ))}
         </div>
@@ -114,6 +138,29 @@ export function DoctorColumnsDay({
                 }}
                 onClick={(e) => clickEmpty(d.id, e)}
               >
+                {(() => {
+                  const info = dayInfo(d.id)
+                  if (!info) return null
+                  return (
+                    <>
+                      {info.closed.map(([a, b]) => (
+                        <div
+                          key={a}
+                          aria-hidden
+                          className="pointer-events-none absolute inset-x-0 bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_6px,transparent_6px_12px)] opacity-80"
+                          style={{ top: a * PX_PER_MIN, height: (b - a) * PX_PER_MIN }}
+                        />
+                      ))}
+                      {info.leave && (
+                        <div className="pointer-events-none absolute inset-0 grid place-items-start justify-center bg-danger-soft/60 pt-24">
+                          <span className="sticky top-4 rounded-full bg-surface px-3 py-1 text-xs font-medium text-danger shadow-sm">
+                            On leave{info.leave.reason ? ` · ${info.leave.reason}` : ''}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  )
+                })()}
                 {appointments
                   .filter((a) => a.doctor.id === d.id)
                   .map((a) => {
@@ -158,6 +205,23 @@ export function DoctorColumnsDay({
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function DayHours({ info }: { info: { blocks: ScheduleBlock[]; leave?: Leave } | null }) {
+  if (!info) return null
+  const text = info.leave
+    ? 'On leave'
+    : info.blocks.length
+      ? info.blocks.map((b) => `${fmtHHmm(b.start)} – ${fmtHHmm(b.end)}`).join(', ')
+      : 'Not working'
+  return (
+    <div
+      className={cn('truncate text-[11px]', info.leave ? 'font-medium text-danger' : 'text-muted-foreground')}
+      title={text}
+    >
+      {text}
     </div>
   )
 }

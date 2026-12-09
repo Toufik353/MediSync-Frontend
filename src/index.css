@@ -175,6 +175,20 @@
   --fc-event-border-color: transparent;
   font-size: 0.85rem;
 }
+.fc .fc-non-business {
+  background: repeating-linear-gradient(135deg, var(--color-muted) 0 6px, transparent 6px 12px);
+  opacity: 0.9;
+}
+.fc .fc-bg-event.ms-leave {
+  opacity: 0.7;
+}
+.fc .fc-bg-event.ms-leave .fc-event-title {
+  margin: 6px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-danger);
+}
 .fc .fc-toolbar-title {
   font-size: 1.05rem;
   font-weight: 600;

@@ -15,7 +15,7 @@ import {
   withRefs,
 } from '../helpers'
 import type { Clinic, Doctor, Leave, ScheduleBlock } from '@/shared/api/types'
-import { clinicDay } from '@/shared/lib/utils'
+import { addDays, clinicDay } from '@/shared/lib/utils'
 
 export const clinicHandlers = [
   http.get(`${API}/clinic`, ({ request }) =>
@@ -134,7 +134,10 @@ export const clinicHandlers = [
       if (!d) fail(404, 'NOT_FOUND', 'Doctor not found')
       return HttpResponse.json({
         blocks: db.schedules[d.id] ?? [],
-        leaves: db.leaves.filter((l) => l.doctorId === d.id && l.to >= clinicDay()),
+        // Upcoming leave plus the last six months, so the leave calendar can show history.
+        leaves: db.leaves
+          .filter((l) => l.doctorId === d.id && l.to >= addDays(clinicDay(), -183))
+          .sort((a, b) => a.from.localeCompare(b.from)),
       })
     }),
   ),

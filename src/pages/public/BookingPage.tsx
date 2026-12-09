@@ -18,10 +18,11 @@ import { toast } from 'sonner'
 import { ApiError, friendlyMessage, toastError } from '@/shared/api/client'
 import type { AppointmentWithRefs, Gender } from '@/shared/api/types'
 import { env } from '@/shared/lib/env'
-import { addDays, clinicDay, cn, downloadText, fmtDate, fmtDateTime, formatMoney } from '@/shared/lib/utils'
+import { addDays, clinicDay, cn, downloadText, fmtDateTime, formatMoney } from '@/shared/lib/utils'
 import { usePatientSession } from '@/shared/stores/session'
 import { Badge, Button, Card, Checkbox, Field, Input, NativeSelect, Skeleton } from '@/shared/ui/primitives'
-import { CodeInput, Countdown, ErrorState, SlotGrid } from '@/shared/ui/domain'
+import { CodeInput, Countdown, DayStrip, ErrorState, SlotGrid } from '@/shared/ui/domain'
+import { NextFreeButton } from '@/features/schedule/dayPicking'
 import { bookingApi, icsFor, type PublicDoctor } from '@/features/booking/api'
 import { TestCheckout, type PayMethod } from '@/features/booking/TestCheckout'
 import { usePageTitle, usePatientBootstrap } from '@/features/auth/session'
@@ -53,7 +54,7 @@ export function BookingPage() {
     staleTime: 0,
   })
 
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(clinicDay(), i)), [])
+  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(clinicDay(), i)), [])
 
   const backToSlots = useCallback(
     (msg: string) => {
@@ -206,34 +207,26 @@ export function BookingPage() {
                 </button>
               ))}
             </div>
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="Date">
-              {days.map((d) => (
-                <button
-                  key={d}
-                  role="radio"
-                  aria-checked={day === d}
-                  onClick={() => (setDay(d), setSlot(null))}
-                  className={cn(
-                    'flex min-w-16 cursor-pointer flex-col items-center rounded-lg border px-2 py-2',
-                    day === d && 'border-primary bg-primary text-white',
-                  )}
-                >
-                  <span className="text-xs">
-                    {d === clinicDay() ? 'Today' : fmtDate(`${d}T12:00:00+05:30`, { weekday: 'short' })}
-                  </span>
-                  <span className="text-lg font-semibold">
-                    {fmtDate(`${d}T12:00:00+05:30`, { day: 'numeric' })}
-                  </span>
-                  <span className="text-xs">{fmtDate(`${d}T12:00:00+05:30`, { month: 'short' })}</span>
-                </button>
-              ))}
-            </div>
+            <DayStrip days={days} value={day} onChange={(d) => (setDay(d), setSlot(null))} />
             {notice && (
               <p role="alert" className="rounded-md bg-warning-soft p-2.5 text-sm text-warning">
                 {notice}
               </p>
             )}
-            <SlotGrid slots={slots.data} loading={slots.isLoading} value={slot} onChange={pickSlot} />
+            <SlotGrid
+              slots={slots.data}
+              loading={slots.isLoading}
+              value={slot}
+              onChange={pickSlot}
+              emptyAction={
+                <NextFreeButton
+                  doctorId={doctor.id}
+                  from={day}
+                  type={type}
+                  onFound={(d) => (setDay(d), setSlot(null))}
+                />
+              }
+            />
           </Card>
         )}
 

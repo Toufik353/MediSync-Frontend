@@ -7,7 +7,8 @@ import { toastError } from '@/shared/api/client'
 import { clinicDay, cn, fmtDateTime, maskPhone } from '@/shared/lib/utils'
 import { Button, Field, Input, NativeSelect } from '@/shared/ui/primitives'
 import { Dialog, DialogContent } from '@/shared/ui/overlays'
-import { SlotGrid } from '@/shared/ui/domain'
+import { DayStrip, SlotGrid } from '@/shared/ui/domain'
+import { NextFreeButton, nextDays, useDayNotes } from '@/features/schedule/dayPicking'
 import { NewPatientDialog } from '@/features/patients/NewPatientDialog'
 import { DatePicker } from '@/shared/ui/DateTimePicker'
 
@@ -31,6 +32,7 @@ export function BookAppointmentDialog({
   const [day, setDay] = useState(clinicDay())
   const [start, setStart] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
+  const notes = useDayNotes(doctorId || undefined)
   useEffect(() => {
     if (!open) return
     setPatient(initial?.patient ?? null)
@@ -117,7 +119,7 @@ export function BookAppointmentDialog({
                 </div>
               )}
             </Field>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Doctor">
                 <NativeSelect
                   value={doctorId}
@@ -149,16 +151,39 @@ export function BookAppointmentDialog({
                   ))}
                 </div>
               </Field>
-              <Field label="Date">
+            </div>
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">Date and time</span>
                 <DatePicker
                   value={day}
                   min={clinicDay()}
                   onChange={(d) => (setDay(d), setStart(null))}
-                  aria-label="Date"
+                  aria-label="Pick another date"
+                  className="h-8 w-auto text-xs"
                 />
-              </Field>
+              </div>
+              <DayStrip
+                days={nextDays(14)}
+                value={day}
+                onChange={(d) => (setDay(d), setStart(null))}
+                note={notes}
+              />
             </div>
-            <SlotGrid slots={slots.data} loading={slots.isLoading} value={start} onChange={setStart} />
+            <SlotGrid
+              slots={slots.data}
+              loading={slots.isLoading}
+              value={start}
+              onChange={setStart}
+              emptyAction={
+                <NextFreeButton
+                  doctorId={doctorId}
+                  from={day}
+                  type={type}
+                  onFound={(d, st) => (setDay(d), setStart(st))}
+                />
+              }
+            />
             <Button onClick={submit} disabled={!patient || !start} loading={book.isPending}>
               {start ? `Book ${fmtDateTime(start)}` : 'Choose a time'}
             </Button>

@@ -293,6 +293,7 @@ function Shell() {
 }
 
 function DoctorSwitcher() {
+  const loc = useLocation()
   const doctors = useDoctors()
   const user = useStaffSession((s) => s.user)
   const active = usePrefs((s) => s.activeDoctorId)
@@ -308,7 +309,8 @@ function DoctorSwitcher() {
     if (doctors.data && active !== 'all' && !list.some((d) => d.id === active))
       set(user?.doctorId && list.some((d) => d.id === user.doctorId) ? user.doctorId : 'all')
   }, [doctors.data, active, list, set, user?.doctorId])
-  if (list.length < 2) return null
+  // The Schedules page has its own doctor picker; one is enough.
+  if (list.length < 2 || loc.pathname.startsWith('/clinic/schedule')) return null
   return (
     <NativeSelect
       aria-label="Doctor queue"

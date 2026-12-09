@@ -45,12 +45,10 @@ test('patient passes the device check, waits, is admitted, chats and the doctor 
       () => true,
       () => false,
     )
-  test
-    .info()
-    .annotations.push({
-      type: 'media',
-      description: live ? 'connected' : 'WebRTC could not connect on this machine',
-    })
+  test.info().annotations.push({
+    type: 'media',
+    description: live ? 'connected' : 'WebRTC could not connect on this machine',
+  })
   if (live) {
     await patient.getByRole('button', { name: 'Chat' }).click()
     await patient.getByPlaceholder('Type a message').fill('Hello doctor')
