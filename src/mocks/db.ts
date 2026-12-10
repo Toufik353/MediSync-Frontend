@@ -1,3 +1,4 @@
+import { clinicDay } from '@/shared/lib/utils'
 import { createSeed, DB_VERSION, type Db } from './seed'
 
 /**
@@ -12,7 +13,8 @@ export function loadDb(): Db {
   if (raw) {
     try {
       const db = JSON.parse(raw) as Db
-      if (db.version === DB_VERSION) return db
+      // A new day brings fresh demo data, so today's queue and the coming week stay current.
+      if (db.version === DB_VERSION && db.seedDay === clinicDay()) return db
     } catch {
       /* fall through to reseed */
     }

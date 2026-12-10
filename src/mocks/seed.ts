@@ -54,6 +54,8 @@ export interface Order {
 
 export interface Db {
   version: number
+  /** Clinic day the demo data was made for; a new day reseeds so dates stay current. */
+  seedDay?: string
   clinics: Clinic[]
   users: DbUser[]
   doctors: Doctor[]
@@ -85,7 +87,7 @@ export interface Db {
   counters: Record<string, number>
 }
 
-export const DB_VERSION = 4
+export const DB_VERSION = 5
 export const DEMO_PASSWORD = 'Demo@1234'
 export const DEMO_TOTP = '123456'
 
@@ -1449,8 +1451,9 @@ export function createSeed(): Db {
     ] satisfies NotificationRow[]
   ).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) as NotificationRow[]
 
-  return {
+  const db: Db = {
     version: DB_VERSION,
+    seedDay: today,
     clinics: [
       clinic,
       // Other tenants, so the super admin panel and tenant isolation have something to show.
@@ -1654,6 +1657,111 @@ export function createSeed(): Db {
     })),
     counters,
   }
+  addUpcomingWeek(db, today)
+  return db
 }
 
 export const newId = id
+
+
+/** Upcoming bookings for the next 7 days (about 10 a day), placed on real free slots of each doctor's week. */
+const UPCOMING_REASONS = [
+  'Fever and body ache',
+  'Follow-up for blood pressure',
+  'Sugar review with reports',
+  'Cough and cold for 4 days',
+  'Child vaccination due',
+  'Knee pain while climbing stairs',
+  'Skin rash and itching',
+  'Irregular periods',
+  'Lower back pain',
+  'Thyroid report review',
+  'Acidity and bloating',
+  'Hair fall',
+  'Pregnancy check-up',
+  'Ankle sprain follow-up',
+]
+
+function addUpcomingWeek(db: Db, today: string) {
+  const clinicId = 'cln_sunrise'
+  const doctors = db.doctors.filter((d) => d.clinicId === clinicId && d.active)
+  const patients = db.patients.filter((p) => p.clinicId === clinicId)
+  const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  let seq = 0
+  for (let d = 1; d <= 7; d++) {
+    const day = addDays(today, d)
+    const weekday = new Date(`${day}T12:00:00+05:30`).getUTCDay()
+    const onLeave = (doctorId: string) =>
+      db.leaves.some((l) => l.doctorId === doctorId && l.from <= day && day <= l.to)
+    // Every free slot of the day, per doctor, with the modes it allows.
+    const slots = doctors
+      .filter((doc) => !onLeave(doc.id))
+      .map((doc) => ({
+        doc,
+        list: (db.schedules[doc.id] ?? [])
+          .filter((b) => b.weekday === weekday)
+          .flatMap((b) => {
+            const out: { start: string; mode: string; minutes: number }[] = []
+            for (let m = toMin(b.start); m + b.slotMinutes <= toMin(b.end); m += b.slotMinutes)
+              out.push({ start: hhmm(m), mode: b.mode, minutes: b.slotMinutes })
+            return out
+          }),
+      }))
+      .filter((x) => x.list.length > 0)
+    if (!slots.length) continue
+    const count = 9 + (d % 3) // 9 to 11 a day
+    const used = new Set<string>()
+    for (let k = 0; k < count; k++) {
+      const { doc, list } = slots[(d + k) % slots.length]!
+      let idx = (d * 7 + k * 5) % list.length
+      while (used.has(`${doc.id}${list[idx]!.start}`)) idx = (idx + 1) % list.length
+      const slot = list[idx]!
+      used.add(`${doc.id}${slot.start}`)
+      const type: Appointment['type'] =
+        slot.mode === 'video' || (slot.mode === 'both' && k % 4 === 1) ? 'video' : 'clinic'
+      const source: Appointment['source'] = k % 5 === 2 ? 'reception' : 'online'
+      const cancelled = (d + k) % 12 === 0
+      const patient = patients[(d * 3 + k * 7) % patients.length]!
+      const start = new Date(`${day}T${slot.start}:00+05:30`)
+      const fee = type === 'video' ? doc.feeVideo : doc.feeClinic
+      const paid = source === 'online'
+      const bookedAt = new Date(Date.now() - ((k % 4) + 1) * 3 * 3600_000).toISOString()
+      const aid = `apt_u${d}_${k}`
+      seq++
+      db.appointments.push({
+        id: aid,
+        clinicId,
+        doctorId: doc.id,
+        patientId: patient.id,
+        start: start.toISOString(),
+        end: new Date(start.getTime() + slot.minutes * 60_000).toISOString(),
+        type,
+        status: cancelled ? 'cancelled' : 'booked',
+        source,
+        token: null,
+        checkedInAt: null,
+        paymentStatus: paid ? (cancelled ? 'refunded' : 'paid') : 'unpaid',
+        fee,
+        consentAt: type === 'video' && paid ? bookedAt : null,
+        visitId: null,
+        reason: UPCOMING_REASONS[(d + k * 3) % UPCOMING_REASONS.length],
+        createdAt: bookedAt,
+      })
+      if (paid)
+        db.payments.push({
+          id: `pay_u${d}_${k}`,
+          clinicId,
+          appointmentId: aid,
+          patientId: patient.id,
+          amount: fee,
+          method: (['upi', 'card', 'upi', 'netbanking'] as const)[seq % 4]!,
+          status: 'captured',
+          refundStatus: cancelled ? 'full' : 'none',
+          refundedAmount: cancelled ? fee : 0,
+          gatewayRef: `pay_TEST${9000 + d * 20 + k}`,
+          createdAt: bookedAt,
+        })
+    }
+  }
+}
