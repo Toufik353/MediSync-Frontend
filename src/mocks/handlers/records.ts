@@ -16,6 +16,34 @@ import type { Attachment, Prescription, RxItem, TimelineItem, Visit } from '@/sh
 import { fmtDate } from '@/shared/lib/utils'
 
 export const recordHandlers = [
+  http.get(`${API}/audit-logs/patients/:patientId`, ({ request, params }) =>
+    tx((db) => {
+      const { clinicId, user } = requireStaff(request, db, 'clinic.manage')
+      const pid = String(params.patientId)
+      const patient = db.patients.find((p) => p.id === pid && p.clinicId === clinicId)
+      if (!patient) fail(404, 'NOT_FOUND', 'Patient not found')
+      return HttpResponse.json({
+        items: [
+          {
+            id: `aud_demo_${pid}`,
+            clinicId,
+            userId: user.id,
+            actorPhone: null,
+            actorRole: user.role,
+            action: 'view',
+            entity: 'patient',
+            entityId: pid,
+            patientId: pid,
+            ip: '127.0.0.1',
+            requestId: 'demo-req',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        nextCursor: null,
+      })
+    }),
+  ),
+
   http.get(`${API}/patients/:id/timeline`, ({ request, params }) =>
     tx((db) => {
       const { clinicId } = requireStaff(request, db, 'patient.read')

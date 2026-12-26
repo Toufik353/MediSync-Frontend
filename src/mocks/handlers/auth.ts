@@ -124,6 +124,47 @@ export const authHandlers = [
     tx((db) => HttpResponse.json(publicUser(requireStaff(request, db).user))),
   ),
 
+  http.get(`${API}/auth/sessions`, ({ request }) =>
+    tx((db) => {
+      const { user } = requireStaff(request, db)
+      const currentRt = getCookie(STAFF_COOKIE)
+      const now = Date.now()
+      const sessions = db.sessions
+        .filter((s) => s.kind === 'staff' && s.userId === user.id && s.exp > now)
+        .map((s) => ({
+          id: s.refresh,
+          userAgent: navigator.userAgent,
+          ip: '127.0.0.1',
+          createdAt: new Date(s.exp - 12 * 3600_000).toISOString(),
+          lastUsedAt: new Date().toISOString(),
+          expiresAt: new Date(s.exp).toISOString(),
+          current: s.refresh === currentRt,
+        }))
+      return HttpResponse.json({ sessions })
+    }),
+  ),
+
+  http.delete(`${API}/auth/sessions/:id`, ({ request, params }) =>
+    tx((db) => {
+      const { user } = requireStaff(request, db)
+      const id = String(params.id)
+      const exists = db.sessions.some((s) => s.kind === 'staff' && s.userId === user.id && s.refresh === id)
+      if (!exists) fail(404, 'NOT_FOUND', 'Session not found')
+      db.sessions = db.sessions.filter((s) => s.refresh !== id)
+      if (id === getCookie(STAFF_COOKIE)) clearCookie(STAFF_COOKIE)
+      return new HttpResponse(null, { status: 204 })
+    }),
+  ),
+
+  http.delete(`${API}/auth/sessions`, ({ request }) =>
+    tx((db) => {
+      const { user } = requireStaff(request, db)
+      db.sessions = db.sessions.filter((s) => !(s.kind === 'staff' && s.userId === user.id))
+      clearCookie(STAFF_COOKIE)
+      return new HttpResponse(null, { status: 204 })
+    }),
+  ),
+
   http.post(`${API}/auth/forgot`, async ({ request }) => {
     await latency()
     const { email } = (await request.json()) as Body

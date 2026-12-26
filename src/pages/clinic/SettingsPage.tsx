@@ -21,6 +21,7 @@ import {
 import { ErrorState, PageHeader, PageSkeleton } from '@/shared/ui/domain'
 import { FileDropzone, uploadFile } from '@/shared/ui/files'
 import { usePageTitle } from '@/features/auth/session'
+import { ActiveSessionsCard } from '@/features/auth/ActiveSessionsCard'
 
 /** FE-030: clinic profile, booking link, reminders (with message preview), cancellation policy, feature flags. */
 export function SettingsPage() {
@@ -279,6 +280,7 @@ function SettingsForm({ clinic }: { clinic: Clinic }) {
           </Card>
         </div>
       </div>
+      <ActiveSessionsCard />
     </div>
   )
 }

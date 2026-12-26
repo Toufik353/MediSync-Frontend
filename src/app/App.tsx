@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
 import { setAuthLostHandler } from '@/shared/api/client'
-import { subscribe } from '@/shared/lib/realtime'
+import { connectRealtime, disconnectRealtime, subscribe } from '@/shared/lib/realtime'
 import { usePatientSession, useStaffSession } from '@/shared/stores/session'
 import { queryClient, purgeSensitiveCache } from './queryClient'
 import { router } from './router'
@@ -22,6 +22,14 @@ setAuthLostHandler((kind) => {
 })
 
 function RealtimeBridge() {
+  const staffToken = useStaffSession((s) => s.accessToken)
+
+  useEffect(() => {
+    if (staffToken) connectRealtime(staffToken)
+    else disconnectRealtime()
+    return () => disconnectRealtime()
+  }, [staffToken])
+
   useEffect(
     () =>
       subscribe((e) => {

@@ -15,6 +15,7 @@ import { PatientVisitsTab } from '@/features/patients/profile/PatientVisitsTab'
 import { PatientRxTab } from '@/features/patients/profile/PatientRxTab'
 import { PatientReportsTab } from '@/features/patients/profile/PatientReportsTab'
 import { PatientVitalsTab } from '@/features/patients/profile/PatientVitalsTab'
+import { PatientAuditTab } from '@/features/patients/profile/PatientAuditTab'
 import { usePageTitle } from '@/features/auth/session'
 
 /** FE-016: patient header, timeline, visits, prescriptions, reports and vitals trend. */
@@ -25,6 +26,7 @@ export function PatientProfilePage() {
   const can = useCan()
   const p = usePatient(id)
   const full = can('patient.read')
+  const canAudit = can('clinic.manage')
   const [rx, setRx] = useState<string | null>(null)
   const [book, setBook] = useState(false)
   if (p.isLoading) return <PageSkeleton />
@@ -70,6 +72,7 @@ export function PatientProfilePage() {
             <TabsTrigger value="rx">Prescriptions</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
             <TabsTrigger value="vitals">Vitals</TabsTrigger>
+            {canAudit && <TabsTrigger value="audit">Audit log</TabsTrigger>}
           </TabsList>
           <TabsContent value="timeline">
             <PatientTimelineTab id={id} onRx={setRx} />
@@ -86,6 +89,11 @@ export function PatientProfilePage() {
           <TabsContent value="vitals">
             <PatientVitalsTab id={id} />
           </TabsContent>
+          {canAudit && (
+            <TabsContent value="audit">
+              <PatientAuditTab id={id} />
+            </TabsContent>
+          )}
         </Tabs>
       )}
       <RxPreviewDialog id={rx} open={!!rx} onOpenChange={(o) => !o && setRx(null)} onSelectVersion={setRx} />

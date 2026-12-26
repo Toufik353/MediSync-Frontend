@@ -1,12 +1,16 @@
 /**
- * Video call session.
+ * Video call session (100% free P2P WebRTC).
  *
- * Production uses LiveKit (livekit-client): the patient joins with a subscribe-only token, the doctor's
- * "Admit" makes the backend grant publish permission, and data messages carry chat and file ids.
- * There is no LiveKit server yet, so this class gives the UI the same shape using a real WebRTC
- * peer connection between two browser tabs, with signalling over a BroadcastChannel. Swapping to LiveKit
- * only changes this file.
+ * - In live mode (`VITE_USE_MOCKS=false`), signalling runs over the backend Socket.IO `/calls`
+ *   namespace with a signed call token from `POST /api/calls/:appointmentId/token` and free public
+ *   STUN servers (plus optional TURN servers from backend env). Works across devices and networks.
+ * - In mock mode (`VITE_USE_MOCKS=true`), signalling uses BroadcastChannel between two browser tabs.
  */
+import { io, type Socket } from 'socket.io-client'
+import { env } from '@/shared/lib/env'
+import { resolveSocketOrigin } from '@/shared/lib/realtime'
+import { callApi } from './api'
+
 export type CallRole = 'doctor' | 'patient'
 export type CallState =
   'idle' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'ended'
@@ -34,6 +38,7 @@ type Signal =
 type Listener = () => void
 
 export class CallSession {
+  readonly appointmentId: string
   readonly role: CallRole
   state: CallState = 'idle'
   remoteStream: MediaStream | null = null
@@ -45,7 +50,13 @@ export class CallSession {
   messages: ChatMessage[] = []
   disconnectedSince: number | null = null
 
-  private channel: BroadcastChannel
+  private channel: BroadcastChannel | null = null
+  private socket: Socket | null = null
+  private iceServers: RTCIceServer[] = [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  ]
+  private pendingSignals: Signal[] = []
+  private disposed = false
   private pc: RTCPeerConnection | null = null
   private dc: RTCDataChannel | null = null
   private local: MediaStream | null = null
@@ -60,10 +71,45 @@ export class CallSession {
   private rttSamples: number[] = []
 
   constructor(appointmentId: string, role: CallRole) {
+    this.appointmentId = appointmentId
     this.role = role
-    this.channel = new BroadcastChannel(`medisync-call-${appointmentId}`)
-    this.channel.onmessage = (e) => void this.onSignal(e.data as Signal)
+    if (env.VITE_USE_MOCKS) {
+      this.channel = new BroadcastChannel(`medisync-call-${appointmentId}`)
+      this.channel.onmessage = (e) => void this.onSignal(e.data as Signal)
+    } else {
+      void this.connectSocket()
+    }
     this.presenceTimer = setInterval(() => this.tick(), 1500)
+  }
+
+  private async connectSocket() {
+    try {
+      const auth = this.role === 'doctor' ? 'staff' : 'patient'
+      const res = await callApi.token(this.appointmentId, auth)
+      if (this.disposed) return
+      if (Array.isArray(res.iceServers) && res.iceServers.length > 0) {
+        this.iceServers = res.iceServers
+      }
+      const s = io(`${resolveSocketOrigin()}/calls`, {
+        auth: { callToken: res.token },
+        withCredentials: true,
+        transports: ['websocket', 'polling'],
+      })
+      s.on('call:signal', (signal: Signal) => void this.onSignal(signal))
+      s.on('connect', () => {
+        for (const queued of this.pendingSignals.splice(0)) {
+          s.emit('call:signal', queued)
+        }
+        this.tick()
+      })
+      this.socket = s
+    } catch {
+      if (!this.disposed) {
+        this.state = 'disconnected'
+        this.disconnectedSince ??= Date.now()
+        this.emit()
+      }
+    }
   }
 
   subscribe(fn: Listener) {
@@ -76,7 +122,15 @@ export class CallSession {
     this.listeners.forEach((l) => l())
   }
   private send(s: Signal) {
-    this.channel.postMessage(s)
+    if (this.channel) {
+      this.channel.postMessage(s)
+      return
+    }
+    if (this.socket?.connected) {
+      this.socket.emit('call:signal', s)
+    } else if (s.type !== 'presence') {
+      this.pendingSignals.push(s)
+    }
   }
 
   setLocalStream(stream: MediaStream | null) {
@@ -90,12 +144,15 @@ export class CallSession {
     this.emit()
   }
 
-  /** Doctor: admit the waiting patient (grants publish permission in LiveKit terms). */
+  /** Doctor: admit the waiting patient (grants publish permission and updates appointment status). */
   admit() {
     this.admittedOnce = true
     this.admittedAt = Date.now()
     this.nego = Date.now()
     this.state = 'connecting'
+    if (!env.VITE_USE_MOCKS) {
+      void callApi.admit(this.appointmentId).catch(() => {})
+    }
     this.send({ type: 'admit', n: this.nego })
     this.emit()
   }
@@ -124,7 +181,10 @@ export class CallSession {
     this.teardown('ended')
   }
 
-  endForAll() {
+  endForAll(reason: 'completed' | 'switched_to_phone' | 'failed' = 'completed') {
+    if (!env.VITE_USE_MOCKS && this.role === 'doctor') {
+      void callApi.end(this.appointmentId, reason).catch(() => {})
+    }
     this.send({ type: 'end' })
     this.teardown('ended')
   }
@@ -136,10 +196,18 @@ export class CallSession {
   }
 
   dispose() {
+    this.disposed = true
     clearInterval(this.presenceTimer)
     clearInterval(this.statsTimer)
     this.teardownPc()
-    this.channel.close()
+    this.channel?.close()
+    this.channel = null
+    if (this.socket) {
+      this.socket.removeAllListeners()
+      this.socket.disconnect()
+      this.socket = null
+    }
+    this.pendingSignals = []
     this.listeners.clear()
   }
 
@@ -253,7 +321,7 @@ export class CallSession {
 
   private createPc() {
     this.teardownPc()
-    const pc = new RTCPeerConnection({ iceServers: [] })
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers })
     this.pc = pc
     this.local?.getTracks().forEach((t) => pc.addTrack(t, this.local!))
     // Still receive the other side when we have no camera or mic (audio-only / blocked devices).
