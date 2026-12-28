@@ -8,6 +8,7 @@ const schema = z.object({
     .default('true')
     .transform((v) => v === 'true'),
   VITE_APP_NAME: z.string().default('MediSync'),
+  VITE_RAZORPAY_KEY_ID: z.string().optional(),
 })
 
 const parsed = schema.safeParse(import.meta.env)

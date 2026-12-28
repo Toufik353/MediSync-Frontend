@@ -270,6 +270,7 @@ export interface Payment {
   refundStatus: 'none' | 'partial' | 'full'
   refundedAmount: number
   gatewayRef?: string
+  receiptNo?: string | null
   createdAt: string
 }
 

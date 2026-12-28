@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Download, Printer, RotateCcw } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { usePayments, useRefund, useClinic, type PaymentRow } from '@/shared/api/queries'
-import { friendlyMessage, toastError } from '@/shared/api/client'
+import { api, friendlyMessage, toastError } from '@/shared/api/client'
 import { useCan } from '@/shared/hooks/useCan'
 import { addDays, clinicDay, downloadText, fmtDateTime, formatMoney, toCsv } from '@/shared/lib/utils'
 import { Badge, Button, Field, Input } from '@/shared/ui/primitives'
@@ -87,6 +88,7 @@ export function PaymentsPage() {
                   `payments-${from}-to-${to}.csv`,
                   toCsv(
                     rows.map((p) => ({
+                      receiptNo: p.receiptNo ?? '',
                       date: p.createdAt,
                       patient: p.patientName,
                       method: p.method,
@@ -199,6 +201,15 @@ function RefundDialog({ payment, onClose }: { payment: PaymentRow | null; onClos
 
 function ReceiptDialog({ payment: p, onClose }: { payment: PaymentRow | null; onClose: () => void }) {
   const clinic = useClinic()
+  const receiptQuery = useQuery({
+    queryKey: ['payment', 'receipt', p?.id],
+    queryFn: () =>
+      api<{ paymentId: string; receiptNo: string; gstExempt: boolean; html: string }>(
+        `/payments/${p!.id}/receipt`,
+      ),
+    enabled: !!p,
+  })
+  const receiptNo = receiptQuery.data?.receiptNo ?? p?.receiptNo ?? p?.id.toUpperCase() ?? ''
   return (
     <Dialog open={!!p} onOpenChange={(o) => !o && onClose()}>
       <DialogContent title="Receipt">
@@ -212,15 +223,18 @@ function ReceiptDialog({ payment: p, onClose }: { payment: PaymentRow | null; on
                 </div>
               </div>
               <hr />
-              <Row k="Receipt no." v={p.id.toUpperCase()} />
+              <Row k="Receipt no." v={<span className="font-mono">{receiptNo}</span>} />
               <Row k="Date" v={fmtDateTime(p.createdAt)} />
               <Row k="Received from" v={p.patientName} />
-              <Row k="For" v="Consultation fee" />
+              <Row k="For" v="Consultation fee (GST-exempt)" />
               <Row k="Method" v={p.method.toUpperCase()} />
               {p.gatewayRef && <Row k="Reference" v={p.gatewayRef} />}
               <hr />
               <Row k="Amount" v={<b>{formatMoney(p.amount)}</b>} />
               {p.refundedAmount > 0 && <Row k="Refunded" v={`− ${formatMoney(p.refundedAmount)}`} />}
+              <p className="pt-1 text-xs text-slate-500">
+                Healthcare services are exempt from GST under Notification No. 12/2017-Central Tax (Rate).
+              </p>
             </div>
             <Button className="no-print" onClick={() => window.print()}>
               <Printer /> Print

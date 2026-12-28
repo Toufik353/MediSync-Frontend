@@ -32,6 +32,24 @@ export const businessHandlers = [
     }),
   ),
 
+  http.get(`${API}/payments/:id/receipt`, ({ request, params }) =>
+    tx((db) => {
+      const { clinicId } = requireStaff(request, db, 'payment.read')
+      const idx = db.payments.findIndex((x) => x.id === params.id && x.clinicId === clinicId)
+      if (idx === -1) fail(404, 'NOT_FOUND', 'Payment not found')
+      const p = db.payments[idx]!
+      const clinic = db.clinics.find((c) => c.id === clinicId)!
+      const prefix = clinic.slug.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3).padEnd(3, 'X')
+      const receiptNo = `${prefix}/26-27/${String(idx + 1).padStart(6, '0')}`
+      return HttpResponse.json({
+        paymentId: p.id,
+        receiptNo,
+        gstExempt: true,
+        html: '',
+      })
+    }),
+  ),
+
   http.post(`${API}/payments/:id/refund`, async ({ request, params }) => {
     await latency()
     const { amount, reason } = (await request.json()) as { amount: number; reason?: string }

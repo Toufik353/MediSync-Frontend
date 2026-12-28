@@ -8,7 +8,9 @@ import { usePatientSession } from '@/shared/stores/session'
 import { Button, Card, Checkbox, Field, Input, NativeSelect } from '@/shared/ui/primitives'
 import { bookingApi, type PublicDoctor } from './api'
 import { BackButton } from './BackButton'
+import { env } from '@/shared/lib/env'
 import { TestCheckout, type PayMethod } from './TestCheckout'
+import { openRazorpayCheckout } from './razorpay'
 
 export function DetailsStep({
   doctor,
@@ -42,6 +44,7 @@ export function DetailsStep({
   const [reason, setReason] = useState('')
   const [consent, setConsent] = useState(false)
   const [order, setOrder] = useState<{ appointmentId: string; orderId: string; amount: number } | null>(null)
+  const [bookedAppt, setBookedAppt] = useState<AppointmentWithRefs | null>(null)
   const [busy, setBusy] = useState(false)
   const [paying, setPaying] = useState(false)
 
@@ -50,7 +53,9 @@ export function DetailsStep({
   const proceed = async () => {
     setBusy(true)
     try {
-      if (!order) {
+      let currentOrder = order
+      let currentAppt = bookedAppt
+      if (!currentOrder) {
         const r = await bookingApi.book({
           holdId,
           patientId: who === 'new' ? undefined : who,
@@ -61,8 +66,47 @@ export function DetailsStep({
           consent: type === 'video' ? consent : undefined,
           reason: reason || undefined,
         })
-        setOrder({ appointmentId: r.appointment.id, orderId: r.order.orderId, amount: r.order.amount })
+        currentAppt = r.appointment
+        currentOrder = { appointmentId: r.appointment.id, orderId: r.order.orderId, amount: r.order.amount }
+        setBookedAppt(currentAppt)
+        setOrder(currentOrder)
       }
+
+      if (!env.VITE_USE_MOCKS && env.VITE_RAZORPAY_KEY_ID && currentAppt) {
+        const rzpOrder = currentOrder.orderId.startsWith('order_')
+          ? currentOrder
+          : {
+              ...currentOrder,
+              ...(await bookingApi.createOrder(currentOrder.appointmentId)),
+            }
+        setOrder(rzpOrder)
+        const opened = await openRazorpayCheckout({
+          key: env.VITE_RAZORPAY_KEY_ID,
+          amount: rzpOrder.amount,
+          currency: 'INR',
+          name: 'MediSync Clinic',
+          description: `${doctor.name} · ${fmtDateTime(slot)}`,
+          order_id: rzpOrder.orderId,
+          theme: { color: '#0f766e' },
+          handler: async (resp) => {
+            setBusy(true)
+            try {
+              await bookingApi.verifyPayment(rzpOrder.appointmentId, resp)
+              onDone({ ...currentAppt, status: 'booked', paymentStatus: 'paid' })
+            } catch (err) {
+              toast.error(err instanceof ApiError ? err.message : friendlyMessage(err))
+            } finally {
+              setBusy(false)
+            }
+          },
+          modal: { ondismiss: () => setBusy(false) },
+        })
+        if (!opened) {
+          toast.error('Could not load Razorpay Checkout. Please check your connection and try again.')
+        }
+        return
+      }
+
       setPaying(true)
     } catch (e) {
       if (e instanceof ApiError && (e.code === 'SLOT_TAKEN' || e.code === 'HOLD_EXPIRED'))

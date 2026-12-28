@@ -60,6 +60,28 @@ export const bookingApi = {
       '/patient/bookings',
       { method: 'POST', body: b, auth: 'patient' },
     ),
+  createOrder: (appointmentId: string) =>
+    api<{ orderId: string; amount: number; currency: string }>(
+      `/patient/bookings/${appointmentId}/order`,
+      { method: 'POST', auth: 'patient' },
+    ),
+  verifyPayment: (
+    appointmentId: string,
+    b: {
+      razorpay_order_id: string
+      razorpay_payment_id: string
+      razorpay_signature: string
+    },
+  ) =>
+    api<{
+      receiptNo: string | null
+      appointmentStatus: string
+      paymentStatus: string
+    }>(`/patient/bookings/${appointmentId}/verify`, {
+      method: 'POST',
+      body: b,
+      auth: 'patient',
+    }),
   pay: (
     appointmentId: string,
     b: { orderId: string; outcome: 'success' | 'failure'; method: 'upi' | 'card' | 'netbanking' },
