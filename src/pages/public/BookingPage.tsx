@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Clock, MapPin, Phone, Video } from 'lucide-react'
@@ -10,11 +10,16 @@ import { Badge, Card, Skeleton } from '@/shared/ui/primitives'
 import { Countdown, DayStrip, ErrorState, SlotGrid } from '@/shared/ui/domain'
 import { NextFreeButton } from '@/features/schedule/dayPicking'
 import { bookingApi, type PublicDoctor } from '@/features/booking/api'
+import { chatApi } from '@/features/chat/api'
 import { BackButton } from '@/features/booking/BackButton'
 import { PhoneStep } from '@/features/booking/PhoneStep'
 import { DetailsStep } from '@/features/booking/DetailsStep'
 import { BookingConfirmation } from '@/features/booking/BookingConfirmation'
 import { usePageTitle, usePatientBootstrap } from '@/features/auth/session'
+
+const ChatWidget = lazy(() =>
+  import('@/features/chat/ChatWidget').then((m) => ({ default: m.ChatWidget })),
+)
 
 type Step = 'doctor' | 'slot' | 'phone' | 'otp' | 'details' | 'done'
 
@@ -25,6 +30,12 @@ export function BookingPage() {
   usePatientBootstrap()
   const qc = useQueryClient()
   const info = useQuery({ queryKey: ['public', slug], queryFn: () => bookingApi.clinic(slug), retry: false })
+  const chatConfig = useQuery({
+    queryKey: ['publicChatConfig', slug],
+    queryFn: () => chatApi.config(slug),
+    enabled: !!info.data,
+    retry: false,
+  })
   const session = usePatientSession()
 
   const [step, setStep] = useState<Step>('doctor')
@@ -249,6 +260,23 @@ export function BookingPage() {
 
         {step === 'done' && done && <BookingConfirmation a={done} clinic={clinic} />}
       </main>
+      {chatConfig.data?.enabled && (
+        <Suspense fallback={null}>
+          <ChatWidget
+            clinicSlug={clinic.slug}
+            clinicName={clinic.name}
+            mode="public"
+            onBookAction={(action) => {
+              const target = doctors.find((d) => d.id === action.doctorId)
+              if (!target) return
+              setDoctor(target)
+              setType(action.type)
+              setDay(action.day)
+              setStep('slot')
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -597,4 +597,78 @@ export const patientHandlers = [
       return new HttpResponse(null, { status: 204 })
     })
   }),
+
+  http.get(`${API}/public/clinics/:slug/chat/config`, ({ params }) =>
+    tx((db) => {
+      const clinic = db.clinics.find((c) => c.slug === params.slug && c.onboardingDone)
+      if (!clinic) return fail(404, 'NOT_FOUND', 'Clinic not found')
+      return HttpResponse.json({ enabled: true })
+    }),
+  ),
+
+  http.post(`${API}/public/clinics/:slug/chat`, async ({ request, params }) => {
+    await latency()
+    const body = (await request.json()) as { conversationId?: string; message: string }
+    return tx((db) => {
+      const clinic = db.clinics.find((c) => c.slug === params.slug && c.onboardingDone)
+      if (!clinic) return fail(404, 'NOT_FOUND', 'Clinic not found')
+      const doctors = db.doctors.filter((d) => d.clinicId === clinic.id && d.active)
+      const firstDoc = doctors[0]
+      const day = clinicDay()
+      const freeSlot = firstDoc
+        ? slotsFor(db, firstDoc.id, day, 'clinic').find((s) => s.available)
+        : undefined
+      const msg = body.message.toLowerCase()
+      let reply = `${clinic.name} is located at ${clinic.address}, ${clinic.city}. We have ${doctors.length} active doctors.`
+      const actions: Array<Record<string, unknown>> = []
+      if (msg.includes('doctor') || msg.includes('fee')) {
+        reply = doctors
+          .map(
+            (d) =>
+              `${d.name} (${d.specialty}) — Clinic ${formatMoney(d.feeClinic)}, Video ${formatMoney(d.feeVideo)}`,
+          )
+          .join('\n')
+      } else if (msg.includes('slot') && firstDoc && freeSlot) {
+        reply = `${firstDoc.name} has a free clinic slot today at ${fmtDateTime(freeSlot.start)}.`
+        actions.push({
+          kind: 'BOOK',
+          doctorId: firstDoc.id,
+          day,
+          start: freeSlot.start,
+          type: 'clinic',
+        })
+      }
+      return HttpResponse.json({
+        conversationId: body.conversationId ?? `conv_mock_${Date.now()}`,
+        reply,
+        actions,
+      })
+    })
+  }),
+
+  http.post(`${API}/patient/chat`, async ({ request }) => {
+    await latency()
+    const body = (await request.json()) as { conversationId?: string; message: string }
+    return tx((db) => {
+      const { phone, clinicId } = requirePatient(request, db)
+      const clinic = db.clinics.find((c) => c.id === clinicId)!
+      const ids = new Set(patientsForPhone(db, clinicId, phone).map((p) => p.id))
+      const appts = db.appointments.filter(
+        (a) => ids.has(a.patientId) && a.clinicId === clinicId && a.status === 'booked',
+      )
+      const actions = appts.slice(0, 2).flatMap((a) => [
+        ...(a.type === 'video' ? [{ kind: 'JOIN_CALL', appointmentId: a.id }] : []),
+        { kind: 'MANAGE', appointmentId: a.id },
+      ])
+      const reply =
+        appts.length > 0
+          ? `You have ${appts.length} upcoming appointment(s) at ${clinic.name}.`
+          : `You have no upcoming booked appointments at ${clinic.name}.`
+      return HttpResponse.json({
+        conversationId: body.conversationId ?? `conv_mock_${Date.now()}`,
+        reply,
+        actions,
+      })
+    })
+  }),
 ]

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarPlus, LogOut, UserPlus } from 'lucide-react'
@@ -8,6 +8,7 @@ import { usePatientSession } from '@/shared/stores/session'
 import { Button, Skeleton } from '@/shared/ui/primitives'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/overlays'
 import { EmptyState, Logo } from '@/shared/ui/domain'
+import { chatApi } from '@/features/chat/api'
 import { LAST_CLINIC_KEY } from '@/features/portal/PatientOtpLogin'
 import { portalQuery } from '@/features/portal/api'
 import { PortalAppointments } from '@/features/portal/PortalAppointments'
@@ -18,6 +19,10 @@ import { PortalPrivacy } from '@/features/portal/PortalPrivacy'
 import { AddFamilyDialog } from '@/features/portal/AddFamilyDialog'
 import { PatientGate } from '@/features/video-call/PatientCallGate'
 import { patientLogout, usePageTitle } from '@/features/auth/session'
+
+const ChatWidget = lazy(() =>
+  import('@/features/chat/ChatWidget').then((m) => ({ default: m.ChatWidget })),
+)
 
 type Me = { patients: Patient[]; clinic: { name: string; slug: string; phone: string } }
 
@@ -35,6 +40,13 @@ function Portal() {
   const nav = useNavigate()
   const { patients, activePatientId, setActivePatient } = usePatientSession()
   const me = useQuery({ queryKey: ['portal', 'me'], queryFn: () => portalQuery<Me>('/patient/me') })
+  const clinicSlug = me.data?.clinic.slug
+  const chatConfig = useQuery({
+    queryKey: ['publicChatConfig', clinicSlug],
+    queryFn: () => chatApi.config(clinicSlug!),
+    enabled: !!clinicSlug,
+    retry: false,
+  })
   const list = me.data?.patients ?? patients
   const active = list.find((p) => p.id === activePatientId) ?? list[0]
   const [addOpen, setAddOpen] = useState(false)
@@ -131,6 +143,15 @@ function Portal() {
         )}
       </main>
       <AddFamilyDialog open={addOpen} onOpenChange={setAddOpen} onAdded={(p) => setActivePatient(p.id)} />
+      {clinicSlug && chatConfig.data?.enabled && (
+        <Suspense fallback={null}>
+          <ChatWidget
+            clinicSlug={clinicSlug}
+            clinicName={me.data?.clinic.name}
+            mode="patient"
+          />
+        </Suspense>
+      )}
     </div>
   )
 }
